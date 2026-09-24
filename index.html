@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+  <meta name="theme-color" content="#0B2E34">
+  <meta name="description" content="TCU Impostor — juego de deducción social para grupos. Todos reciben la palabra secreta menos el impostor.">
+
+  <title>TCU Impostor</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Manrope:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet"
+  >
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="net-overlay" aria-hidden="true"></div>
+
+<main id="app">
+
+  <!-- ===================== PORTADA ===================== -->
+
+  <section class="screen is-active" data-screen="portada">
+
+    <div class="portada-content">
+
+      <span class="eyebrow">Un juego para tripulaciones de 3 o más</span>
+
+      <h1 class="logo">
+        TCU <em>Impostor</em>
+      </h1>
+
+      <svg
+        class="wave-svg"
+        viewBox="0 0 1200 120"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path d="M0,50 C150,100 350,10 600,50 C850,90 1050,10 1200,50 L1200,120 L0,120 Z"></path>
+      </svg>
+
+      <p class="tagline">
+        Todo el grupo recibe la misma palabra secreta. Una persona no.
+        Descubrila antes de que se le escape con la marea.
+      </p>
+
+      <button class="btn btn-primary" id="btn-empezar">
+        Nueva partida
+      </button>
+
+      <button class="btn btn-ghost" id="btn-como-jugar">
+        ¿Cómo se juega?
+      </button>
+
+      <button class="btn btn-ghost" id="btn-banco-palabras">
+        Banco de palabras
+      </button>
+
+    </div>
+
+    <p class="footer-credit">
+      Hecho para el TCU-782 · Comunidades costeras del Golfo de Nicoya
+    </p>
+
+  </section>
+
+
+  <!-- ===================== REGLAS ===================== -->
+
+  <section class="screen" data-screen="reglas">
+
+    <header class="screen-header">
+      <button
+        class="btn-icon"
+        type="button"
+        data-action="volver-portada"
+        aria-label="Volver"
+      >←</button>
+
+      <h2>Cómo se juega</h2>
+    </header>
+
+    <ol class="rules-list">
+
+      <li>
+        Formen un grupo de al menos 3 personas y elijan una categoría de palabras.
+      </li>
+
+      <li>
+        Cada quien revisa su carnet en privado: todos ven la palabra secreta,
+        menos el o los impostores.
+      </li>
+
+      <li>
+        Por turnos, cada persona dice <strong>una sola palabra</strong>
+        relacionada al tema. No se puede repetir una palabra ya dicha.
+      </li>
+
+      <li>
+        Nada de explicaciones, señas ni comentarios fuera de turno.
+        El impostor tampoco puede hacer preguntas directas.
+      </li>
+
+      <li>
+        Decir la palabra secreta exacta termina la ronda al instante.
+      </li>
+
+      <li>
+        Cuando terminen de dar pistas, voten en grupo a quién creen que es el impostor.
+      </li>
+
+      <li>
+        Si atrapan al impostor, gana la tripulación.
+        Si no, el impostor se escapa con la marea.
+      </li>
+
+    </ol>
+
+    <button class="btn btn-primary btn-block" data-action="volver-portada">
+      Entendido
+    </button>
+
+  </section>
+
+
+  <!-- ===================== SETUP ===================== -->
+
+  <section class="screen" data-screen="setup">
+
+    <header class="screen-header">
+
+      <button
+        class="btn-icon"
+        type="button"
+        data-action="volver-portada"
+        aria-label="Volver"
+      >←</button>
+
+      <h2>Preparar la partida</h2>
+
+    </header>
+
+    <div class="setup-block">
+
+      <h3>
+        Tripulación
+        <span class="count-badge" id="player-count">0</span>
+      </h3>
+
+      <form id="player-form" autocomplete="off">
+
+        <input
+          type="text"
+          id="player-name-input"
+          placeholder="Nombre de la persona"
+          maxlength="18"
+        >
+
+        <button type="submit" class="btn-add">
+          Agregar
+        </button>
+
+      </form>
+
+      <ul id="player-list" class="chip-list"></ul>
+
+      <p class="hint" id="player-hint">
+        Agregá al menos 3 personas para empezar.
+      </p>
+
+    </div>
+
+
+    <div class="setup-block">
+
+      <h3>Categoría de palabras</h3>
+
+      <div class="category-grid" id="category-grid"></div>
+
+    </div>
+
+
+    <div class="setup-block">
+
+      <h3>Impostores</h3>
+
+      <div class="stepper" id="impostor-stepper">
+
+        <button
+          type="button"
+          class="stepper-btn"
+          data-step="-1"
+          aria-label="Menos impostores"
+        >−</button>
+
+        <span class="stepper-value" id="impostor-value">1</span>
+
+        <button
+          type="button"
+          class="stepper-btn"
+          data-step="1"
+          aria-label="Más impostores"
+        >+</button>
+
+      </div>
+
+      <p class="hint">
+        Con 6 personas o más podés sumar un segundo impostor.
+      </p>
+
+    </div>
+
+    <button
+      class="btn btn-primary btn-block"
+      id="btn-repartir"
+      disabled
+    >
+      Repartir carnets
+    </button>
+
+  </section>
+
+
+  <!-- ===================== BANCO DE PALABRAS ===================== -->
+
+  <section class="screen" data-screen="banco">
+
+    <header class="screen-header">
+
+      <button
+        class="btn-icon"
+        type="button"
+        data-action="volver-portada"
+        aria-label="Volver"
+      >←</button>
+
+      <div class="header-title-group">
+        <h2>Banco de palabras</h2>
+        <span id="category-total-label" class="header-meta"></span>
+      </div>
+
+    </header>
+
+    <p class="lead">
+      Administrá las categorías y palabras que pueden aparecer durante las partidas.
+    </p>
+
+    <button
+      class="btn btn-primary btn-block"
+      id="btn-nueva-categoria"
+    >
+      + Nueva categoría
+    </button>
+
+    <div
+      class="category-manager-list"
+      id="category-manager-list"
+    ></div>
+
+  </section>
+
+
+  <!-- ===================== DETALLE DE CATEGORÍA ===================== -->
+
+  <section class="screen" data-screen="categoria">
+
+    <header class="screen-header">
+
+      <button
+        class="btn-icon"
+        type="button"
+        id="btn-volver-banco"
+        aria-label="Volver al banco"
+      >←</button>
+
+      <div class="header-title-group">
+        <h2 id="category-detail-title">Categoría</h2>
+        <span id="category-detail-count" class="header-meta"></span>
+      </div>
+
+    </header>
+
+    <div class="category-add-word">
+
+      <form id="word-form" autocomplete="off">
+
+        <input
+          type="text"
+          id="word-input"
+          placeholder="Nueva palabra"
+          maxlength="40"
+        >
+
+        <button type="submit" class="btn-add">
+          Agregar
+        </button>
+
+      </form>
+
+    </div>
+
+    <div
+      class="word-list"
+      id="word-list"
+    ></div>
+
+    <button
+      class="btn btn-danger-ghost btn-block"
+      id="btn-eliminar-categoria"
+    >
+      Eliminar categoría
+    </button>
+
+  </section>
+
+
+  <!-- ===================== NUEVA CATEGORÍA ===================== -->
+
+  <section class="screen" data-screen="nueva-categoria">
+
+    <header class="screen-header">
+
+      <button
+        class="btn-icon"
+        type="button"
+        id="btn-volver-banco-form"
+        aria-label="Volver al banco"
+      >←</button>
+
+      <h2>Nueva categoría</h2>
+
+    </header>
+
+    <form id="category-form" class="category-form">
+
+      <div class="form-field">
+
+        <label for="category-name-input">
+          Nombre de la categoría
+        </label>
+
+        <input
+          type="text"
+          id="category-name-input"
+          placeholder="Ej. Música"
+          maxlength="30"
+          required
+        >
+
+      </div>
+
+      <div class="form-field">
+
+        <label for="category-words-input">
+          Palabras iniciales
+        </label>
+
+        <textarea
+          id="category-words-input"
+          rows="7"
+          placeholder="Una palabra por línea&#10;&#10;Guitarra&#10;Piano&#10;Tambor"
+        ></textarea>
+
+        <p class="hint">
+          Podés agregar las palabras ahora o hacerlo después.
+        </p>
+
+      </div>
+
+      <button
+        type="submit"
+        class="btn btn-primary btn-block"
+      >
+        Crear categoría
+      </button>
+
+    </form>
+
+  </section>
+
+
+  <!-- ===================== HANDOFF ===================== -->
+
+  <section class="screen" data-screen="handoff">
+
+    <div class="handoff-content">
+
+      <span class="eyebrow">
+        Repartiendo carnets
+      </span>
+
+      <h2 id="handoff-name">—</h2>
+
+      <p>
+        Pasale el celular a esta persona y asegurate de que nadie más esté
+        mirando la pantalla.
+      </p>
+
+      <button class="btn btn-primary" id="btn-soy-yo">
+        Soy yo, mostrar mi carnet
+      </button>
+
+      <p class="progress-label" id="handoff-progress"></p>
+
+    </div>
+
+  </section>
+
+
+  <!-- ===================== REVEAL ===================== -->
+
+  <section class="screen" data-screen="reveal">
+
+    <div
+      class="carnet"
+      id="carnet"
+      role="button"
+      tabindex="0"
+      aria-label="Tocar para ver el carnet"
+    >
+
+      <div class="carnet-inner">
+
+        <div class="carnet-face carnet-front">
+
+          <span class="carnet-stub">
+            TCU · IMPOSTOR
+          </span>
+
+          <span class="carnet-front-icon">
+            🎟️
+          </span>
+
+          <p>
+            Tocá el carnet para ver tu rol
+          </p>
+
+        </div>
+
+        <div
+          class="carnet-face carnet-back"
+          id="carnet-back"
+        ></div>
+
+      </div>
+
+    </div>
+
+    <button
+      class="btn btn-primary"
+      id="btn-listo-siguiente"
+      hidden
+    >
+      Ya lo vi, siguiente persona
+    </button>
+
+  </section>
+
+
+  <!-- ===================== PISTAS ===================== -->
+
+  <section class="screen" data-screen="pistas">
+
+    <header class="screen-header">
+      <h2>Ronda de pistas</h2>
+    </header>
+
+    <p class="lead">
+      Cada quien dice <strong>una sola palabra</strong> relacionada con el tema.
+      Sigan el orden que les quede más cómodo.
+    </p>
+
+    <div class="starter-card">
+
+      <span class="starter-label">
+        Empieza
+      </span>
+
+      <span
+        class="starter-name"
+        id="starter-name"
+      >—</span>
+
+    </div>
+
+    <div class="timer-block">
+
+      <span
+        class="timer-display"
+        id="timer-display"
+      >01:30</span>
+
+      <div class="timer-controls">
+
+        <button
+          type="button"
+          class="btn btn-ghost"
+          id="timer-start"
+        >
+          Pausar
+        </button>
+
+        <button
+          type="button"
+          class="btn-icon"
+          id="timer-reset"
+          aria-label="Reiniciar cronómetro"
+        >
+          ↺
+        </button>
+
+      </div>
+
+    </div>
+
+    <details class="rules-recap">
+
+      <summary>
+        Recordatorio rápido de reglas
+      </summary>
+
+      <ul>
+        <li>Una sola palabra por turno, sin repetir.</li>
+        <li>Nada de gestos ni explicaciones extra.</li>
+        <li>El impostor no puede preguntar directamente.</li>
+        <li>Decir la palabra secreta termina la ronda.</li>
+      </ul>
+
+    </details>
+
+    <button
+      class="btn btn-primary btn-block"
+      id="btn-a-votar"
+    >
+      Pasar a la votación
+    </button>
+
+  </section>
+
+
+  <!-- ===================== VOTACIÓN ===================== -->
+
+  <section class="screen" data-screen="votacion">
+
+    <header class="screen-header">
+      <h2>Votación</h2>
+    </header>
+
+    <p class="lead">
+      Por cada persona que señale a alguien como sospechoso,
+      tocá el + junto a su nombre.
+    </p>
+
+    <ul
+      class="vote-list"
+      id="vote-list"
+    ></ul>
+
+    <button
+      class="btn btn-primary btn-block"
+      id="btn-cerrar-votacion"
+    >
+      Cerrar votación
+    </button>
+
+  </section>
+
+
+  <!-- ===================== RESULTADO ===================== -->
+
+  <section class="screen" data-screen="resultado">
+
+    <div
+      class="result-banner"
+      id="result-banner"
+      aria-live="polite"
+    >
+
+      <h2 id="result-title">—</h2>
+
+      <p id="result-subtitle"></p>
+
+    </div>
+
+    <div class="result-detail">
+
+      <p>
+        La palabra secreta era
+        <strong id="result-word">—</strong>
+      </p>
+
+      <p id="result-impostors"></p>
+
+    </div>
+
+    <div class="result-actions">
+
+      <button
+        class="btn btn-primary btn-block"
+        id="btn-otra-ronda"
+      >
+        Jugar otra ronda
+      </button>
+
+      <button
+        class="btn btn-ghost btn-block"
+        id="btn-nueva-partida"
+      >
+        Nueva partida
+      </button>
+
+    </div>
+
+  </section>
+
+</main>
+
+<script src="script.js" defer></script>
+
+</body>
+</html>   
