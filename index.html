@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
-  <meta name="theme-color" content="#0B2E34">
-  <meta name="description" content="TCU Impostor — juego de deducción social para grupos. Todos reciben la palabra secreta menos el impostor.">
+  <meta name="theme-color" content="#5BC8F8">
+  <meta name="description" content="TCU-782 Games — Juegos participativos de Entre Olas y Manglares para preservar el patrimonio intangible en la Península de Nicoya.">
 
-  <title>TCU Impostor</title>
+  <title>TCU-782 Games</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
   <link
-    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Manrope:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Barrio&family=Quicksand:wght@500;600;700&display=swap"
     rel="stylesheet"
   >
 
@@ -21,53 +21,328 @@
 
 <body>
 
-<div class="net-overlay" aria-hidden="true"></div>
+<div class="bg-scene" aria-hidden="true">
+
+  <!-- Capa 1: Bancos de nubes lejanos y nubes altas -->
+  <svg class="bg-svg bg-svg--clouds" viewBox="0 0 3200 900" fill="none">
+    <defs>
+      <g id="tile-clouds">
+        <!-- Bancos suaves sobre el horizonte -->
+        <path
+          d="M0,435 C65,432 105,465 160,478 C215,490 250,522 330,536 C410,550 480,558 580,561 L1010,561 C1095,548 1150,518 1220,498 C1285,480 1330,442 1410,425 C1480,410 1535,438 1600,435 L1600,562 L0,562 Z"
+          fill="#C9EEFF"
+          opacity="0.72"
+        />
+        <path
+          d="M0,495 C70,492 125,515 195,526 C260,536 320,554 410,561 L1170,561 C1245,548 1310,522 1385,508 C1460,494 1525,498 1600,495 L1600,562 L0,562 Z"
+          fill="#E4F7FF"
+          opacity="0.85"
+        />
+
+        <!-- Nubes planas estilizadas en el cielo -->
+        <path d="M95,215 C115,215 128,194 152,192 C175,190 192,204 215,206 C235,208 252,216 265,222 C220,226 145,226 95,215 Z" fill="#B5E7FE"/>
+        <path d="M325,205 C338,195 356,195 372,205 Z" fill="#BCEBFE"/>
+        <path d="M210,335 C238,333 255,322 278,322 C305,322 328,284 364,284 C400,284 426,314 462,326 C485,334 508,336 530,340 C435,344 295,343 210,335 Z" fill="#CEEFFF"/>
+        <path d="M68,325 C84,315 108,316 128,326 C108,329 85,329 68,325 Z" fill="#CBEFFE"/>
+        <path d="M445,455 C468,442 496,438 525,446 C552,453 582,452 608,458 C555,461 492,460 445,455 Z" fill="#D5F3FF"/>
+
+        <path d="M980,202 C1002,202 1018,188 1040,188 C1062,188 1076,200 1098,202 Z" fill="#B8E9FE"/>
+        <path d="M1285,246 C1305,226 1335,225 1358,242 C1372,244 1384,247 1392,250 C1356,253 1315,252 1285,246 Z" fill="#C7EEFF"/>
+        <path d="M945,346 C995,344 1040,322 1098,320 C1155,318 1198,334 1255,338 C1282,340 1308,343 1330,347 C1210,351 1055,350 945,346 Z" fill="#D2F2FF"/>
+        <path d="M935,418 C956,404 988,402 1018,412 C1042,420 1068,418 1090,424 C1038,429 978,427 935,418 Z" fill="#DCF5FF"/>
+        <path d="M1410,352 C1430,342 1458,342 1482,352 Z" fill="#CBEFFE"/>
+      </g>
+    </defs>
+    <use href="#tile-clouds" x="0"/>
+    <use href="#tile-clouds" x="1600"/>
+  </svg>
+
+  <!-- Capa 2: Islas / Península en el horizonte y reflejos de luz en el mar -->
+  <svg class="bg-svg bg-svg--islands" viewBox="0 0 3200 900" fill="none">
+    <defs>
+      <g id="tile-islands">
+        <!-- Islas costeras sobre la línea del horizonte (y=561) -->
+        <path
+          d="M75,561 L128,532 L175,522 L222,508 L256,512 L292,538 L335,546 L380,561 Z"
+          fill="#3EC1FA"
+        />
+        <path
+          d="M222,508 L256,512 L292,538 L335,546 L380,561 L270,561 L242,534 Z"
+          fill="#2EB4F5"
+        />
+        <path
+          d="M610,561 L645,544 L678,540 L715,561 Z"
+          fill="#63D0FD"
+        />
+        <path
+          d="M1125,561 L1185,536 L1235,512 L1278,482 L1315,486 L1362,526 L1405,536 L1448,552 L1495,522 L1532,534 L1572,561 Z"
+          fill="#3BC0FA"
+        />
+        <path
+          d="M1278,482 L1315,486 L1362,526 L1405,536 L1448,552 L1340,561 L1295,520 Z"
+          fill="#2AB1F4"
+        />
+
+        <!-- Destellos planos de agua cerca del horizonte -->
+        <g fill="#84F3FF" opacity="0.62">
+          <ellipse cx="115" cy="576" rx="34" ry="4"/>
+          <ellipse cx="195" cy="586" rx="24" ry="3.5"/>
+          <ellipse cx="320" cy="573" rx="28" ry="3.5"/>
+          <ellipse cx="470" cy="572" rx="32" ry="4"/>
+          <ellipse cx="545" cy="582" rx="22" ry="3.5"/>
+          <ellipse cx="625" cy="570" rx="26" ry="3.5"/>
+          <ellipse cx="690" cy="579" rx="34" ry="4.5"/>
+          <ellipse cx="755" cy="569" rx="28" ry="3.5"/>
+          <ellipse cx="785" cy="584" rx="38" ry="5"/>
+          <ellipse cx="735" cy="596" rx="24" ry="4"/>
+          <ellipse cx="835" cy="574" rx="30" ry="4"/>
+          <ellipse cx="860" cy="591" rx="26" ry="4"/>
+          <ellipse cx="920" cy="571" rx="22" ry="3.5"/>
+          <ellipse cx="1035" cy="578" rx="32" ry="4"/>
+          <ellipse cx="1145" cy="572" rx="24" ry="3.5"/>
+          <ellipse cx="1295" cy="582" rx="36" ry="4.5"/>
+          <ellipse cx="1430" cy="574" rx="30" ry="4"/>
+          <ellipse cx="1515" cy="586" rx="26" ry="3.8"/>
+        </g>
+      </g>
+    </defs>
+    <use href="#tile-islands" x="0"/>
+    <use href="#tile-islands" x="1600"/>
+  </svg>
+
+  <!-- Capa 3: Olas lejanas turquesa -->
+  <svg class="bg-svg bg-svg--waves-back" viewBox="0 0 3200 900" fill="none">
+    <defs>
+      <g id="tile-waves-back">
+        <path
+          d="M0,622 Q95,638 185,596 Q275,636 375,602 Q465,638 560,594 Q655,636 755,604 Q850,638 945,595 Q1040,636 1135,600 Q1230,638 1325,596 Q1415,636 1505,602 Q1552,616 1600,622 L1600,900 L0,900 Z"
+          fill="#0AA3DC"
+        />
+        <path
+          d="M0,656 Q75,630 130,632 Q225,668 310,626 Q405,668 495,630 Q590,668 685,624 Q780,668 875,630 Q970,668 1065,625 Q1160,668 1255,632 Q1350,668 1445,626 Q1525,656 1600,656 L1600,900 L0,900 Z"
+          fill="#0991D3"
+        />
+        <!-- Brillos finos en las crestas lejanas -->
+        <g stroke="#82F0FF" stroke-width="2.6" stroke-linecap="round">
+          <path d="M145,612 Q168,605 185,596 Q204,606 228,614"/>
+          <path d="M522,610 Q542,603 560,594 Q580,605 604,613"/>
+          <path d="M908,611 Q928,604 945,595 Q965,605 988,613"/>
+          <path d="M1286,612 Q1306,605 1325,596 Q1345,606 1368,614"/>
+          <path d="M272,643 Q292,635 310,626 Q330,636 355,645"/>
+          <path d="M645,641 Q666,633 685,624 Q705,635 732,644"/>
+          <path d="M1025,642 Q1046,634 1065,625 Q1086,636 1112,644"/>
+          <path d="M1405,643 Q1426,635 1445,626 Q1466,637 1492,645"/>
+        </g>
+      </g>
+    </defs>
+    <use href="#tile-waves-back" x="0"/>
+    <use href="#tile-waves-back" x="1600"/>
+  </svg>
+
+  <!-- Capa 4: Olas intermedias azul mar -->
+  <svg class="bg-svg bg-svg--waves-mid" viewBox="0 0 3200 900" fill="none">
+    <defs>
+      <g id="tile-waves-mid">
+        <path
+          d="M0,710 Q115,738 220,674 Q330,735 450,680 Q560,736 675,672 Q790,736 910,682 Q1025,736 1140,674 Q1255,736 1375,678 Q1488,728 1600,710 L1600,900 L0,900 Z"
+          fill="#0B7DCD"
+        />
+        <path
+          d="M0,762 Q85,738 145,722 Q265,782 380,718 Q495,782 615,724 Q730,782 850,716 Q965,782 1085,722 Q1200,782 1320,718 Q1445,776 1600,762 L1600,900 L0,900 Z"
+          fill="#0C6AC0"
+        />
+
+        <!-- Cintas de espuma clara y gotas en las crestas medias -->
+        <g fill="#87F0FF">
+          <path d="M168,700 Q198,689 220,674 Q246,691 282,704 Q244,697 220,682 Q196,695 168,700 Z"/>
+          <path d="M620,698 Q650,687 675,672 Q702,689 740,702 Q700,695 675,680 Q648,693 620,698 Z"/>
+          <path d="M1085,700 Q1115,689 1140,674 Q1168,691 1205,704 Q1165,697 1140,682 Q1112,695 1085,700 Z"/>
+
+          <path d="M322,748 Q355,735 380,718 Q410,738 454,752 Q408,744 380,727 Q352,742 322,748 Z"/>
+          <path d="M792,746 Q825,733 850,716 Q880,736 926,750 Q878,742 850,725 Q822,740 792,746 Z"/>
+          <path d="M1262,748 Q1295,735 1320,718 Q1350,738 1395,752 Q1348,744 1320,727 Q1292,742 1262,748 Z"/>
+
+          <circle cx="292" cy="707" r="2.8"/>
+          <circle cx="465" cy="755" r="3"/>
+          <circle cx="476" cy="758" r="2"/>
+          <circle cx="750" cy="705" r="2.8"/>
+          <circle cx="938" cy="753" r="3"/>
+          <circle cx="1406" cy="755" r="2.8"/>
+        </g>
+      </g>
+    </defs>
+    <use href="#tile-waves-mid" x="0"/>
+    <use href="#tile-waves-mid" x="1600"/>
+  </svg>
+
+  <!-- Capa 5: Olas cercanas azul profundo -->
+  <svg class="bg-svg bg-svg--waves-front" viewBox="0 0 3200 900" fill="none">
+    <defs>
+      <g id="tile-waves-front">
+        <path
+          d="M0,822 Q135,856 265,774 Q405,854 555,782 Q695,856 835,772 Q975,854 1125,780 Q1265,856 1405,776 Q1505,826 1600,822 L1600,900 L0,900 Z"
+          fill="#0D57B2"
+        />
+        <path
+          d="M0,874 Q95,852 175,828 Q335,896 490,832 Q645,896 795,826 Q955,896 1110,834 Q1265,896 1420,828 Q1512,870 1600,874 L1600,900 L0,900 Z"
+          fill="#0F479E"
+        />
+
+        <!-- Espuma angular característica en primer plano -->
+        <g fill="#92F3FF">
+          <path d="M188,810 Q232,794 265,774 Q295,802 345,818 Q292,808 265,785 Q230,802 188,810 Z"/>
+          <path d="M758,808 Q802,792 835,772 Q866,800 918,816 Q864,806 835,783 Q800,800 758,808 Z"/>
+          <path d="M1328,812 Q1372,796 1405,776 Q1436,804 1486,820 Q1434,810 1405,787 Q1370,804 1328,812 Z"/>
+
+          <path d="M105,860 Q145,846 175,828 Q208,854 262,870 Q205,860 175,839 Q142,854 105,860 Z"/>
+          <path d="M720,858 Q762,844 795,826 Q828,852 882,868 Q825,858 795,837 Q760,852 720,858 Z"/>
+          <path d="M1345,860 Q1388,846 1420,828 Q1454,854 1506,870 Q1450,860 1420,839 Q1385,854 1345,860 Z"/>
+
+          <circle cx="358" cy="821" r="3.4"/>
+          <circle cx="371" cy="824" r="2.2"/>
+          <circle cx="932" cy="819" r="3.4"/>
+          <circle cx="896" cy="871" r="3.2"/>
+          <circle cx="1500" cy="823" r="3.4"/>
+          <circle cx="275" cy="873" r="3.2"/>
+        </g>
+      </g>
+    </defs>
+    <use href="#tile-waves-front" x="0"/>
+    <use href="#tile-waves-front" x="1600"/>
+  </svg>
+
+</div>
 
 <main id="app">
 
-  <!-- ===================== PORTADA ===================== -->
+  <!-- ===================== PORTADA (HUB PRINCIPAL) ===================== -->
 
-  <section class="screen is-active" data-screen="portada">
+  <section class="screen is-active" data-screen="portada" id="portada-screen">
 
-    <div class="portada-content">
+    <div class="portada-hero">
 
-      <span class="eyebrow">Un juego para tripulaciones de 3 o más</span>
+      <div class="brand-logo">
+        <img
+          src="assets/logo-tc782.png"
+          alt="Logo TC-782 Entre Olas y Manglares, UCR"
+          width="108"
+          height="108"
+        >
+      </div>
 
       <h1 class="logo">
-        TCU <em>Impostor</em>
+        TCU-782 <span>Games</span>
       </h1>
 
-      <svg
-        class="wave-svg"
-        viewBox="0 0 1200 120"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <path d="M0,50 C150,100 350,10 600,50 C850,90 1050,10 1200,50 L1200,120 L0,120 Z"></path>
-      </svg>
+      <span class="portada-subtitle">Entre Olas y Manglares</span>
 
-      <p class="tagline">
-        Todo el grupo recibe la misma palabra secreta. Una persona no.
-        Descubrila antes de que se le escape con la marea.
-      </p>
-
-      <button class="btn btn-primary" id="btn-empezar">
-        Nueva partida
+      <button type="button" class="press-start-btn" id="btn-press-start">
+        ▸ Toca para empezar ◂
       </button>
 
-      <button class="btn btn-ghost" id="btn-como-jugar">
-        ¿Cómo se juega?
-      </button>
+      <div class="game-hub-list" id="game-hub-list">
 
-      <button class="btn btn-ghost" id="btn-banco-palabras">
-        Banco de palabras
-      </button>
+        <button type="button" class="game-card" id="btn-open-impostor">
+          <div class="game-card-badge game-card-badge--teal" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="4" width="12" height="16" rx="2.5"/>
+              <path d="M16 7h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9"/>
+              <circle cx="10" cy="12" r="2"/>
+            </svg>
+          </div>
+          <div class="game-card-body">
+            <span class="game-card-title">TCU Impostor</span>
+            <span class="game-card-desc">
+              Deducción grupal con palabra secreta. Para 3 o más personas.
+            </span>
+          </div>
+          <span class="game-card-arrow" aria-hidden="true">→</span>
+        </button>
+
+        <button type="button" class="game-card" id="btn-open-trivia">
+          <div class="game-card-badge game-card-badge--sun" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M9.5 9.5a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 3.8"/>
+              <circle cx="12" cy="17.2" r=".7" fill="currentColor"/>
+            </svg>
+          </div>
+          <div class="game-card-body">
+            <span class="game-card-title">Saberes del Golfo</span>
+            <span class="game-card-desc">
+              Preguntas de cultura, mar y manglares. Modo guía para host o modo juego.
+            </span>
+          </div>
+          <span class="game-card-arrow" aria-hidden="true">→</span>
+        </button>
+
+      </div>
 
     </div>
 
-    <p class="footer-credit">
-      Hecho para el TCU-782 · Comunidades costeras del Golfo de Nicoya
-    </p>
+    <footer class="portada-footer">
+
+      <p class="footer-credit">
+        TC-782 · Entre Olas y Manglares · Península de Nicoya, UCR
+      </p>
+
+    </footer>
+
+  </section>
+
+
+  <!-- ===================== IMPOSTOR — MENÚ ===================== -->
+
+  <section class="screen" data-screen="impostor-home">
+
+    <header class="screen-header">
+      <button
+        class="btn-icon"
+        type="button"
+        data-action="volver-portada"
+        aria-label="Volver a TCU-782 Games"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </button>
+
+      <div class="header-title-group">
+        <h2>TCU Impostor</h2>
+        <span class="header-meta">Juego grupal · 3 o más personas</span>
+      </div>
+    </header>
+
+    <div class="portada-content impostor-card">
+
+      <span class="eyebrow">Todo el grupo ve la palabra, menos una persona</span>
+
+      <p class="tagline">
+        Cada quien revisa su carnet en privado y da pistas de una sola palabra.
+        Descubran al impostor antes de que se escape con la marea.
+      </p>
+
+      <div class="portada-actions">
+
+        <button class="btn btn-primary btn-block" id="btn-empezar">
+          Nueva partida
+        </button>
+
+        <div class="portada-secondary">
+
+          <button class="btn btn-ghost" id="btn-como-jugar">
+            Cómo se juega
+          </button>
+
+          <button class="btn btn-ghost" id="btn-banco-palabras">
+            Banco de palabras
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
 
   </section>
 
@@ -80,9 +355,13 @@
       <button
         class="btn-icon"
         type="button"
-        data-action="volver-portada"
+        data-action="volver-impostor"
         aria-label="Volver"
-      >←</button>
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </button>
 
       <h2>Cómo se juega</h2>
     </header>
@@ -123,7 +402,7 @@
 
     </ol>
 
-    <button class="btn btn-primary btn-block" data-action="volver-portada">
+    <button class="btn btn-primary btn-block" data-action="volver-impostor">
       Entendido
     </button>
 
@@ -139,9 +418,13 @@
       <button
         class="btn-icon"
         type="button"
-        data-action="volver-portada"
+        data-action="volver-impostor"
         aria-label="Volver"
-      >←</button>
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </button>
 
       <h2>Preparar la partida</h2>
 
@@ -217,6 +500,26 @@
 
     </div>
 
+    <div class="setup-block setup-toggle-block">
+
+      <label class="toggle-row" for="toggle-word-images">
+
+        <span class="toggle-text">
+          <strong>Imágenes de apoyo</strong>
+          <small>Muestra la foto en el carnet de la tripulación si la palabra tiene una.</small>
+        </span>
+
+        <input
+          type="checkbox"
+          id="toggle-word-images"
+          class="toggle-input"
+          checked
+        >
+
+      </label>
+
+    </div>
+
     <button
       class="btn btn-primary btn-block"
       id="btn-repartir"
@@ -237,9 +540,13 @@
       <button
         class="btn-icon"
         type="button"
-        data-action="volver-portada"
+        data-action="volver-impostor"
         aria-label="Volver"
-      >←</button>
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </button>
 
       <div class="header-title-group">
         <h2>Banco de palabras</h2>
@@ -278,7 +585,11 @@
         type="button"
         id="btn-volver-banco"
         aria-label="Volver al banco"
-      >←</button>
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </button>
 
       <div class="header-title-group">
         <h2 id="category-detail-title">Categoría</h2>
@@ -332,7 +643,11 @@
         type="button"
         id="btn-volver-banco-form"
         aria-label="Volver al banco"
-      >←</button>
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </button>
 
       <h2>Nueva categoría</h2>
 
@@ -431,12 +746,21 @@
         <div class="carnet-face carnet-front">
 
           <span class="carnet-stub">
-            TCU · IMPOSTOR
+            ENTRE OLAS Y MANGLARES
           </span>
 
-          <span class="carnet-front-icon">
-            🎟️
-          </span>
+          <div class="carnet-front-seal" aria-hidden="true">
+            <img
+              src="assets/logo-tc782.png"
+              alt=""
+              width="72"
+              height="72"
+            >
+          </div>
+
+          <svg class="carnet-wave" viewBox="0 0 120 12" width="84" height="9" fill="none" aria-hidden="true">
+            <path d="M4 7 C20 2 36 2 52 7 C68 12 84 12 100 7 C107 5 112 4 116 5" stroke="#2AA69C" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
 
           <p>
             Tocá el carnet para ver tu rol
@@ -513,7 +837,10 @@
           id="timer-reset"
           aria-label="Reiniciar cronómetro"
         >
-          ↺
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
         </button>
 
       </div>
@@ -620,9 +947,290 @@
 
   </section>
 
+
+  <!-- ===================== SABERES DEL GOLFO — MENÚ ===================== -->
+
+  <section class="screen" data-screen="trivia-menu">
+
+    <header class="screen-header">
+      <button
+        class="btn-icon"
+        type="button"
+        data-action="volver-portada"
+        aria-label="Volver a TCU-782 Games"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </button>
+
+      <div class="header-title-group">
+        <h2>Saberes del Golfo</h2>
+        <span class="header-meta">Preguntas sobre cultura, mar y manglares</span>
+      </div>
+    </header>
+
+    <p class="lead">
+      Elegí cómo querés usar este juego hoy: como guía para hacer preguntas al público
+      o en modo trivia con 4 opciones.
+    </p>
+
+    <div class="mode-stack">
+
+      <button type="button" class="mode-card" id="btn-trivia-host">
+        <div class="mode-card-top">
+          <span class="mode-pill mode-pill--mar">En campo</span>
+          <span class="mode-arrow" aria-hidden="true">→</span>
+        </div>
+        <h3>Modo Host (Guía)</h3>
+        <p>
+          Seleccioná preguntas de la lista, mirá al instante la respuesta correcta y
+          un dato cultural para conversar con las personas alrededor.
+        </p>
+      </button>
+
+      <div class="mode-card mode-card--play">
+        <div class="mode-card-top">
+          <span class="mode-pill mode-pill--teal">4 opciones</span>
+        </div>
+        <h3>Modo Jugar</h3>
+        <p>
+          Responde preguntas estilo <strong>¿Quién quiere ser millonario?</strong>
+          con comodines de 50/50 y cambio de pregunta.
+        </p>
+
+        <div class="trivia-cat-picker">
+          <span class="trivia-cat-label">Tema de la partida</span>
+          <div class="category-grid" id="trivia-play-categories"></div>
+        </div>
+
+        <button type="button" class="btn btn-primary btn-block" id="btn-trivia-play">
+          Empezar a jugar
+        </button>
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- ===================== SABERES DEL GOLFO — MODO HOST ===================== -->
+
+  <section class="screen" data-screen="trivia-host">
+
+    <header class="screen-header">
+      <button
+        class="btn-icon"
+        type="button"
+        data-action="volver-trivia-menu"
+        aria-label="Volver a Saberes del Golfo"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </button>
+
+      <div class="header-title-group">
+        <h2>Modo Host · Guía</h2>
+        <span class="header-meta" id="host-progress-label">0 de 0 hechas</span>
+      </div>
+    </header>
+
+    <div class="host-toolbar">
+      <div class="category-grid host-filters" id="host-category-filter"></div>
+
+      <div class="host-quick-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-host-random">
+          Pregunta al azar
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-host-toggle-answer">
+          Ocultar respuesta
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-host-reset">
+          Reiniciar marcas
+        </button>
+      </div>
+    </div>
+
+    <article class="host-active-card" id="host-active-card">
+
+      <div class="host-card-top">
+        <span class="trivia-badge" id="host-active-category">—</span>
+        <span class="host-card-index" id="host-active-index">1 / 1</span>
+      </div>
+
+      <h3 class="host-question-text" id="host-active-question">
+        Seleccioná una pregunta de la lista
+      </h3>
+
+      <div class="host-answer-box" id="host-answer-box">
+        <span class="host-answer-label">Respuesta correcta</span>
+        <p class="host-answer-value" id="host-active-answer">—</p>
+        <p class="host-answer-note" id="host-active-note"></p>
+      </div>
+
+      <div class="host-card-actions">
+        <button type="button" class="btn btn-ghost" id="btn-host-mark">
+          Marcar como hecha
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-host-next">
+          Siguiente
+        </button>
+      </div>
+
+    </article>
+
+    <div class="host-list-wrap">
+      <span class="host-list-title">Todas las preguntas</span>
+      <div class="host-question-list" id="host-question-list"></div>
+    </div>
+
+  </section>
+
+
+  <!-- ===================== SABERES DEL GOLFO — MODO JUGAR ===================== -->
+
+  <section class="screen" data-screen="trivia-play">
+
+    <header class="screen-header">
+      <button
+        class="btn-icon"
+        type="button"
+        data-action="volver-trivia-menu"
+        aria-label="Salir de la partida"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </button>
+
+      <div class="header-title-group">
+        <h2>Saberes del Golfo</h2>
+        <span class="header-meta" id="quiz-progress">Pregunta 1 de 8</span>
+      </div>
+
+      <span class="quiz-score-pill" id="quiz-score">0 pts</span>
+    </header>
+
+    <div class="quiz-ladder" id="quiz-ladder" aria-hidden="true"></div>
+
+    <article class="quiz-question-card">
+      <span class="trivia-badge" id="quiz-category">—</span>
+      <h3 class="quiz-question-text" id="quiz-question">—</h3>
+    </article>
+
+    <div class="lifelines-bar">
+      <button type="button" class="lifeline-btn" id="btn-lifeline-5050">
+        50 / 50
+      </button>
+      <button type="button" class="lifeline-btn" id="btn-lifeline-skip">
+        Cambiar pregunta
+      </button>
+    </div>
+
+    <div class="quiz-options" id="quiz-options"></div>
+
+    <div class="quiz-feedback" id="quiz-feedback" hidden>
+      <strong class="quiz-feedback-title" id="quiz-feedback-title"></strong>
+      <p class="quiz-feedback-note" id="quiz-feedback-note"></p>
+      <button type="button" class="btn btn-primary btn-block" id="btn-quiz-next">
+        Siguiente pregunta
+      </button>
+    </div>
+
+  </section>
+
+
+  <!-- ===================== SABERES DEL GOLFO — RESULTADO ===================== -->
+
+  <section class="screen" data-screen="trivia-result">
+
+    <div class="result-banner" id="quiz-result-banner" aria-live="polite">
+      <h2 id="quiz-result-title">—</h2>
+      <p id="quiz-result-subtitle"></p>
+    </div>
+
+    <div class="result-detail quiz-result-stats">
+      <p>Aciertos: <strong id="quiz-result-correct">0 / 0</strong></p>
+      <p>Puntaje final: <strong id="quiz-result-points">0 pts</strong></p>
+    </div>
+
+    <div class="result-actions">
+      <button type="button" class="btn btn-primary btn-block" id="btn-quiz-replay">
+        Jugar otra ronda
+      </button>
+      <button type="button" class="btn btn-ghost btn-block" id="btn-quiz-to-menu">
+        Cambiar modo (Host / Jugar)
+      </button>
+      <button type="button" class="btn btn-ghost btn-block" data-action="volver-portada">
+        Volver a TCU-782 Games
+      </button>
+    </div>
+
+  </section>
+
 </main>
 
+<!-- ===================== SELECTOR DE IMAGEN ===================== -->
+
+<dialog id="image-picker-dialog" class="image-dialog" aria-labelledby="image-picker-title">
+
+  <div class="image-dialog-header">
+
+    <div>
+      <span class="image-dialog-eyebrow">Imagen opcional</span>
+      <h3 id="image-picker-title">Palabra</h3>
+    </div>
+
+    <button
+      type="button"
+      class="btn-icon"
+      id="btn-close-image-dialog"
+      aria-label="Cerrar"
+    >
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+        <path d="M18 6L6 18M6 6l12 12"/>
+      </svg>
+    </button>
+
+  </div>
+
+  <div id="image-picker-current" class="image-current" hidden>
+
+    <img id="image-picker-preview" src="" alt="Vista previa de la palabra">
+
+    <div class="image-current-meta">
+      <span id="image-picker-credit" class="image-credit"></span>
+      <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-remove-word-image">
+        Quitar imagen
+      </button>
+    </div>
+
+  </div>
+
+  <form id="image-search-form" class="image-search-form" autocomplete="off">
+
+    <input
+      type="text"
+      id="image-search-input"
+      placeholder="Buscar en Wikimedia Commons..."
+      maxlength="60"
+    >
+
+    <button type="submit" class="btn-add" id="btn-image-search">
+      Buscar
+    </button>
+
+  </form>
+
+  <p id="image-search-status" class="image-search-status" aria-live="polite"></p>
+
+  <div id="image-results-grid" class="image-results-grid"></div>
+
+</dialog>
+
 <script src="script.js" defer></script>
+<script src="trivia.js" defer></script>
 
 </body>
 </html>   

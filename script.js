@@ -9,112 +9,121 @@
 
 const DEFAULT_WORD_BANK = {
 
-  "Costa y comunidad": [
+  "Pesca y mar": [
     "Atarraya",
     "Panga",
-    "Manglar",
-    "Marea",
-    "Boya",
-    "Malecón",
-    "Muelle",
-    "Salazón",
     "Cayuco",
-    "Arrecife",
-    "Faro",
-    "Concha",
-    "Caracol",
-    "Pargo",
-    "Camarón",
-    "Pescador artesanal",
-    "Red de pesca",
-    "Isla Venado",
-    "Hamaca",
-    "Golfo",
     "Chinchorro",
-    "Marisco",
-    "Corvina",
-    "Punta de lanza"
-  ],
-
-  "Comida": [
-    "Gallo pinto",
-    "Ceviche",
-    "Tamal",
-    "Casado",
-    "Chifrijo",
-    "Empanada",
-    "Arroz con pollo",
-    "Picadillo",
-    "Tortilla",
-    "Plátano maduro",
-    "Olla de carne",
-    "Chicharrón",
-    "Pan bon",
-    "Café chorreado",
-    "Agua dulce"
-  ],
-
-  "Animales": [
-    "Perezoso",
-    "Mono congo",
-    "Tucán",
-    "Iguana",
-    "Delfín",
-    "Tortuga marina",
-    "Cangrejo",
-    "Garza",
-    "Jaguar",
-    "Mapache",
-    "Colibrí",
-    "Pelícano",
-    "Rana venenosa",
-    "Mono cariblanco"
-  ],
-
-  "Deportes y juegos": [
-    "Fútbol",
-    "Natación",
-    "Surf",
-    "Ciclismo",
-    "Voleibol de playa",
-    "Ajedrez",
-    "Baloncesto",
-    "Atletismo",
-    "Pesca deportiva",
-    "Trompo",
-    "Rayuela",
-    "Escondite",
-    "Naipes"
-  ],
-
-  "Objetos cotidianos": [
-    "Celular",
-    "Paraguas",
-    "Bicicleta",
-    "Mochila",
-    "Lámpara",
-    "Reloj",
-    "Sombrilla",
-    "Termo",
-    "Machete",
-    "Radio",
-    "Linterna",
-    "Cantimplora"
-  ],
-
-  "Lugares": [
-    "Playa",
+    "Boya",
+    "Marea viva",
+    "Marea baja",
+    "Anzuelo",
+    "Plomada",
+    "Carnada",
+    "Hielera",
+    "Remo",
+    "Faro",
     "Muelle",
-    "Feria del agricultor",
-    "Plaza de deportes",
-    "Escuela",
-    "Iglesia del pueblo",
-    "Mercado",
-    "Puerto",
+    "Estero",
+    "Arrecife",
+    "Pescador artesanal",
+    "Salazón"
+  ],
+
+  "Manglar y fauna costera": [
+    "Piangua",
+    "Mangle rojo",
+    "Raíz de mangle",
+    "Cangrejo violinista",
+    "Camarón",
+    "Pargo rojo",
+    "Corvina",
+    "Robalo",
+    "Chucheca",
+    "Almeja",
+    "Pelícano",
+    "Garza",
+    "Fragata",
+    "Tortuga marina",
+    "Delfín",
+    "Iguana",
+    "Mono congo",
+    "Concha"
+  ],
+
+  "Gastronomía nicoyana": [
+    "Ceviche",
+    "Rosquillas",
+    "Tanela",
+    "Chicheme",
+    "Arroz de maíz",
+    "Gallo pinto",
+    "Tortilla palmeada",
+    "Cuajada",
+    "Tamal",
+    "Horno de barro",
+    "Fogón de leña",
+    "Agua dulce",
+    "Café chorreado",
+    "Pescado entero",
+    "Arroz con camarones",
+    "Pipa fría",
+    "Tapa de dulce",
+    "Plátano maduro"
+  ],
+
+  "Tradiciones y patrimonio": [
+    "Marimba",
+    "Cimarrona",
+    "Mascarada",
+    "Bomba",
+    "Leyenda",
+    "Cerámica chorotega",
+    "Tinaja de barro",
+    "Comal",
+    "Turno",
+    "Tope",
+    "Baile típico",
+    "Copla",
+    "Jícara",
+    "Calabazo",
+    "Hamaca",
+    "Cuento de camino"
+  ],
+
+  "Juegos y vida comunitaria": [
+    "Trompo",
+    "Bolinchas",
+    "Rayuela",
+    "Mecate",
+    "Escondido",
+    "Papalote",
+    "Saco de gangoche",
+    "Pulpería",
     "Malecón",
-    "Finca",
-    "Río",
-    "Parque central"
+    "Salón comunal",
+    "Lancha de pasaje",
+    "Ferri",
+    "Sombrero de palma",
+    "Canasto"
+  ],
+
+  "Golfo y Península": [
+    "Golfo de Nicoya",
+    "Isla de Chira",
+    "Isla Venado",
+    "Isla San Lucas",
+    "Isla Caballo",
+    "Guaitil",
+    "Nicoya",
+    "Santa Cruz",
+    "Puntarenas",
+    "Paquera",
+    "Lepanto",
+    "Jicaral",
+    "Costa de Pájaros",
+    "Manzanillo",
+    "Salina"
   ]
 
 };
@@ -135,7 +144,33 @@ const DEFAULT_WORD_BANK = {
    El resto del juego no tendría que cambiar.
    ========================================================== */
 
-const WORD_BANK_STORAGE_KEY = "tcu-impostor-word-bank-v1";
+function normalizeWordEntry(entry) {
+
+  if (typeof entry === "string") {
+    return {
+      word: entry,
+      image: null,
+      credit: null
+    };
+  }
+
+  if (entry && typeof entry === "object" && typeof entry.word === "string") {
+    return {
+      word: entry.word,
+      image: entry.image || null,
+      credit: entry.credit || null
+    };
+  }
+
+  return {
+    word: "",
+    image: null,
+    credit: null
+  };
+}
+
+
+const WORD_BANK_STORAGE_KEY = "tcu-impostor-word-bank-v2";
 
 const wordBankRepository = {
 
@@ -246,7 +281,8 @@ const wordBankRepository = {
 
     const exists = bank[category].some(
       existing =>
-        existing.toLowerCase() === cleanWord.toLowerCase()
+        normalizeWordEntry(existing).word.toLowerCase() ===
+        cleanWord.toLowerCase()
     );
 
     if (exists) {
@@ -254,6 +290,30 @@ const wordBankRepository = {
     }
 
     bank[category].push(cleanWord);
+
+    this.save(bank);
+
+    return true;
+  },
+
+
+  setWordImage(bank, category, index, imageData) {
+
+    if (!bank[category] || !bank[category][index]) {
+      return false;
+    }
+
+    const current = normalizeWordEntry(bank[category][index]);
+
+    if (!imageData || !imageData.image) {
+      bank[category][index] = current.word;
+    } else {
+      bank[category][index] = {
+        word: current.word,
+        image: imageData.image,
+        credit: imageData.credit || null
+      };
+    }
 
     this.save(bank);
 
@@ -297,6 +357,12 @@ const state = {
 
   secretCategory: null,
 
+  secretImage: null,
+
+  secretImageCredit: null,
+
+  showWordImages: true,
+
   impostorIndices: [],
 
   revealIndex: 0,
@@ -311,7 +377,9 @@ const state = {
 
   timerInterval: null,
 
-  editingCategory: null
+  editingCategory: null,
+
+  editingWordIndex: null
 };
 
 
@@ -356,6 +424,9 @@ const impostorStepperEl =
 
 const impostorValueEl =
   document.getElementById("impostor-value");
+
+const toggleWordImages =
+  document.getElementById("toggle-word-images");
 
 const btnRepartir =
   document.getElementById("btn-repartir");
@@ -475,6 +546,45 @@ const btnNuevaPartida =
   document.getElementById("btn-nueva-partida");
 
 
+/* Selector de imagen */
+
+const imagePickerDialog =
+  document.getElementById("image-picker-dialog");
+
+const imagePickerTitle =
+  document.getElementById("image-picker-title");
+
+const btnCloseImageDialog =
+  document.getElementById("btn-close-image-dialog");
+
+const imagePickerCurrent =
+  document.getElementById("image-picker-current");
+
+const imagePickerPreview =
+  document.getElementById("image-picker-preview");
+
+const imagePickerCredit =
+  document.getElementById("image-picker-credit");
+
+const btnRemoveWordImage =
+  document.getElementById("btn-remove-word-image");
+
+const imageSearchForm =
+  document.getElementById("image-search-form");
+
+const imageSearchInput =
+  document.getElementById("image-search-input");
+
+const btnImageSearch =
+  document.getElementById("btn-image-search");
+
+const imageSearchStatus =
+  document.getElementById("image-search-status");
+
+const imageResultsGrid =
+  document.getElementById("image-results-grid");
+
+
 /* ==========================================================
    NAVEGACIÓN
    ========================================================== */
@@ -493,6 +603,60 @@ function showScreen(name) {
 }
 
 
+const portadaScreen =
+  document.getElementById("portada-screen");
+
+const btnPressStart =
+  document.getElementById("btn-press-start");
+
+const btnOpenImpostor =
+  document.getElementById("btn-open-impostor");
+
+function unlockPortada(event) {
+
+  if (portadaScreen.classList.contains("is-unlocked")) {
+    return;
+  }
+
+  if (event) {
+    event.stopPropagation();
+  }
+
+  portadaScreen.classList.add("is-unlocked");
+}
+
+btnPressStart.addEventListener(
+  "click",
+  unlockPortada
+);
+
+portadaScreen.addEventListener(
+  "click",
+  event => {
+
+    if (!portadaScreen.classList.contains("is-unlocked")) {
+      unlockPortada(event);
+    }
+
+  }
+);
+
+document.addEventListener(
+  "keydown",
+  event => {
+
+    if (
+      portadaScreen.classList.contains("is-active") &&
+      !portadaScreen.classList.contains("is-unlocked") &&
+      (event.key === "Enter" || event.key === " ")
+    ) {
+      event.preventDefault();
+      unlockPortada();
+    }
+
+  }
+);
+
 document
   .querySelectorAll('[data-action="volver-portada"]')
   .forEach(btn => {
@@ -503,6 +667,22 @@ document
     );
 
   });
+
+document
+  .querySelectorAll('[data-action="volver-impostor"]')
+  .forEach(btn => {
+
+    btn.addEventListener(
+      "click",
+      () => showScreen("impostor-home")
+    );
+
+  });
+
+btnOpenImpostor.addEventListener(
+  "click",
+  () => showScreen("impostor-home")
+);
 
 
 btnEmpezar.addEventListener(
@@ -668,7 +848,10 @@ function renderCategoryDetail() {
   }
 
 
-  words.forEach((word, index) => {
+  words.forEach((rawEntry, index) => {
+
+    const entry =
+      normalizeWordEntry(rawEntry);
 
     const item =
       document.createElement("div");
@@ -681,7 +864,40 @@ function renderCategoryDetail() {
     text.className =
       "word-item-text";
 
-    text.textContent = word;
+    text.textContent = entry.word;
+
+
+    const actions =
+      document.createElement("div");
+
+    actions.className =
+      "word-item-actions";
+
+
+    const imgBtn =
+      document.createElement("button");
+
+    imgBtn.type = "button";
+
+    imgBtn.className =
+      entry.image
+        ? "word-item-img-btn has-image"
+        : "word-item-img-btn";
+
+    imgBtn.textContent =
+      entry.image ? "Foto ✓" : "+ Foto";
+
+    imgBtn.setAttribute(
+      "aria-label",
+      entry.image
+        ? `Cambiar imagen de ${entry.word}`
+        : `Agregar imagen a ${entry.word}`
+    );
+
+    imgBtn.addEventListener(
+      "click",
+      () => openImagePicker(index)
+    );
 
 
     const remove =
@@ -696,7 +912,7 @@ function renderCategoryDetail() {
 
     remove.setAttribute(
       "aria-label",
-      `Eliminar ${word}`
+      `Eliminar ${entry.word}`
     );
 
 
@@ -706,7 +922,7 @@ function renderCategoryDetail() {
 
         const confirmed =
           confirm(
-            `¿Eliminar "${word}" de la categoría "${state.editingCategory}"?`
+            `¿Eliminar "${entry.word}" de la categoría "${state.editingCategory}"?`
           );
 
         if (!confirmed) {
@@ -726,9 +942,14 @@ function renderCategoryDetail() {
     );
 
 
+    actions.append(
+      imgBtn,
+      remove
+    );
+
     item.append(
       text,
-      remove
+      actions
     );
 
     wordListEl.appendChild(item);
@@ -736,6 +957,394 @@ function renderCategoryDetail() {
   });
 
 }
+
+
+/* ---------- selector de imagen (Wikipedia + Wikimedia Commons) ---------- */
+
+function stripHtml(value) {
+
+  if (!value) {
+    return "";
+  }
+
+  const tmp =
+    document.createElement("div");
+
+  tmp.innerHTML = value;
+
+  return (tmp.textContent || "").trim();
+}
+
+
+function openImagePicker(wordIndex) {
+
+  const category =
+    state.editingCategory;
+
+  if (!category || !WORD_BANK[category]) {
+    return;
+  }
+
+  const entry =
+    normalizeWordEntry(
+      WORD_BANK[category][wordIndex]
+    );
+
+  state.editingWordIndex = wordIndex;
+
+  imagePickerTitle.textContent = entry.word;
+
+  updateCurrentImagePreview(entry);
+
+  imageSearchInput.value = entry.word;
+
+  imageResultsGrid.innerHTML = "";
+
+  imagePickerDialog.showModal();
+
+  runImageSearch(entry.word);
+}
+
+
+function updateCurrentImagePreview(entry) {
+
+  if (entry.image) {
+
+    imagePickerCurrent.hidden = false;
+
+    imagePickerPreview.src = entry.image;
+
+    imagePickerCredit.textContent =
+      entry.credit || "Imagen guardada desde Wikimedia";
+
+  } else {
+
+    imagePickerCurrent.hidden = true;
+
+    imagePickerPreview.removeAttribute("src");
+
+    imagePickerCredit.textContent = "";
+
+  }
+}
+
+
+async function fetchWikipediaLeadImage(query) {
+
+  const url =
+    "https://es.wikipedia.org/w/api.php" +
+    `?action=query&titles=${encodeURIComponent(query)}` +
+    "&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=480" +
+    "&format=json&origin=*";
+
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    return null;
+  }
+
+  const data = await response.json();
+
+  const pages = data?.query?.pages;
+
+  if (!pages) {
+    return null;
+  }
+
+  const page = Object.values(pages)[0];
+
+  if (!page?.thumbnail?.source) {
+    return null;
+  }
+
+  return {
+    image: page.thumbnail.source,
+    credit: `Wikipedia · ${page.title || query}`,
+    sourceLabel: "Wikipedia"
+  };
+}
+
+
+async function fetchCommonsImages(query) {
+
+  const url =
+    "https://commons.wikimedia.org/w/api.php" +
+    `?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}` +
+    "&gsrnamespace=6&gsrlimit=8&prop=imageinfo" +
+    "&iiprop=url|mime|extmetadata&iiurlwidth=480" +
+    "&format=json&origin=*";
+
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    return [];
+  }
+
+  const data = await response.json();
+
+  const pages = data?.query?.pages;
+
+  if (!pages) {
+    return [];
+  }
+
+  const allowedMimes = new Set([
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ]);
+
+  return Object.values(pages)
+    .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
+    .map(page => {
+
+      const info = page.imageinfo?.[0];
+
+      if (!info || !allowedMimes.has(info.mime)) {
+        return null;
+      }
+
+      const thumb = info.thumburl || info.url;
+
+      if (!thumb) {
+        return null;
+      }
+
+      const meta = info.extmetadata || {};
+
+      const artist =
+        stripHtml(meta.Artist?.value)
+          .slice(0, 48);
+
+      const license =
+        stripHtml(meta.LicenseShortName?.value);
+
+      const creditParts = [artist, license].filter(Boolean);
+
+      return {
+        image: thumb,
+        credit:
+          creditParts.length > 0
+            ? creditParts.join(" · ")
+            : "Wikimedia Commons",
+        sourceLabel:
+          license || "Wikimedia Commons"
+      };
+    })
+    .filter(Boolean);
+}
+
+
+async function searchWikimediaImages(query) {
+
+  const [wikiResult, commonsResult] =
+    await Promise.allSettled([
+      fetchWikipediaLeadImage(query),
+      fetchCommonsImages(query)
+    ]);
+
+  const combined = [];
+
+  const seenUrls = new Set();
+
+  if (
+    wikiResult.status === "fulfilled" &&
+    wikiResult.value
+  ) {
+    seenUrls.add(wikiResult.value.image);
+    combined.push(wikiResult.value);
+  }
+
+  if (
+    commonsResult.status === "fulfilled" &&
+    Array.isArray(commonsResult.value)
+  ) {
+    commonsResult.value.forEach(item => {
+
+      if (!seenUrls.has(item.image)) {
+        seenUrls.add(item.image);
+        combined.push(item);
+      }
+
+    });
+  }
+
+  return combined.slice(0, 6);
+}
+
+
+async function runImageSearch(query) {
+
+  const clean = query.trim();
+
+  if (!clean) {
+    imageSearchStatus.textContent =
+      "Escribí un término para buscar.";
+    imageResultsGrid.innerHTML = "";
+    return;
+  }
+
+  btnImageSearch.disabled = true;
+
+  imageSearchStatus.textContent =
+    "Buscando imágenes en Wikipedia y Wikimedia Commons...";
+
+  imageResultsGrid.innerHTML = "";
+
+  try {
+
+    const results =
+      await searchWikimediaImages(clean);
+
+    if (results.length === 0) {
+      imageSearchStatus.textContent =
+        "No encontramos fotos con ese término. Probá con otro nombre o sinónimo.";
+      return;
+    }
+
+    imageSearchStatus.textContent =
+      "Tocá una imagen para asignarla a la palabra:";
+
+    const currentEntry =
+      normalizeWordEntry(
+        WORD_BANK[state.editingCategory]?.[state.editingWordIndex]
+      );
+
+    results.forEach(result => {
+
+      const card =
+        document.createElement("button");
+
+      card.type = "button";
+
+      card.className =
+        currentEntry.image === result.image
+          ? "image-result-card is-selected"
+          : "image-result-card";
+
+      const img =
+        document.createElement("img");
+
+      img.src = result.image;
+      img.alt = clean;
+      img.loading = "lazy";
+
+      const meta =
+        document.createElement("span");
+
+      meta.className = "image-result-meta";
+      meta.textContent = result.sourceLabel;
+
+      card.append(img, meta);
+
+      card.addEventListener(
+        "click",
+        () => selectWordImage(result)
+      );
+
+      imageResultsGrid.appendChild(card);
+
+    });
+
+  } catch (error) {
+
+    console.error(
+      "Error buscando imágenes:",
+      error
+    );
+
+    imageSearchStatus.textContent =
+      "No se pudo conectar con Wikimedia. Revisá tu conexión e intentá de nuevo.";
+
+  } finally {
+
+    btnImageSearch.disabled = false;
+
+  }
+}
+
+
+function selectWordImage(imageData) {
+
+  if (
+    !state.editingCategory ||
+    state.editingWordIndex === null
+  ) {
+    return;
+  }
+
+  wordBankRepository.setWordImage(
+    WORD_BANK,
+    state.editingCategory,
+    state.editingWordIndex,
+    imageData
+  );
+
+  renderCategoryDetail();
+
+  imagePickerDialog.close();
+}
+
+
+imageSearchForm.addEventListener(
+  "submit",
+  event => {
+
+    event.preventDefault();
+
+    runImageSearch(imageSearchInput.value);
+
+  }
+);
+
+
+btnRemoveWordImage.addEventListener(
+  "click",
+  () => {
+
+    if (
+      !state.editingCategory ||
+      state.editingWordIndex === null
+    ) {
+      return;
+    }
+
+    wordBankRepository.setWordImage(
+      WORD_BANK,
+      state.editingCategory,
+      state.editingWordIndex,
+      null
+    );
+
+    const updated =
+      normalizeWordEntry(
+        WORD_BANK[state.editingCategory][state.editingWordIndex]
+      );
+
+    updateCurrentImagePreview(updated);
+
+    renderCategoryDetail();
+
+  }
+);
+
+
+btnCloseImageDialog.addEventListener(
+  "click",
+  () => imagePickerDialog.close()
+);
+
+
+imagePickerDialog.addEventListener(
+  "click",
+  event => {
+
+    if (event.target === imagePickerDialog) {
+      imagePickerDialog.close();
+    }
+
+  }
+);
 
 
 /* ---------- agregar palabra ---------- */
@@ -1335,6 +1944,15 @@ function validateSetup() {
    INICIAR RONDA
    ========================================================== */
 
+toggleWordImages.addEventListener(
+  "change",
+  () => {
+    state.showWordImages =
+      toggleWordImages.checked;
+  }
+);
+
+
 btnRepartir.addEventListener(
   "click",
   startRound
@@ -1374,10 +1992,15 @@ function startRound() {
       .forEach(
         ([category, words]) => {
 
-          words.forEach(word => {
+          words.forEach(rawEntry => {
+
+            const entry =
+              normalizeWordEntry(rawEntry);
 
             pool.push({
-              word,
+              word: entry.word,
+              image: entry.image,
+              credit: entry.credit,
               category
             });
 
@@ -1390,12 +2013,18 @@ function startRound() {
 
     pool =
       WORD_BANK[state.category]
-        .map(
-          word => ({
-            word,
-            category:state.category
-          })
-        );
+        .map(rawEntry => {
+
+          const entry =
+            normalizeWordEntry(rawEntry);
+
+          return {
+            word: entry.word,
+            image: entry.image,
+            credit: entry.credit,
+            category: state.category
+          };
+        });
 
   }
 
@@ -1425,6 +2054,24 @@ function startRound() {
 
   state.secretCategory =
     pick.category;
+
+  state.secretImage =
+    pick.image;
+
+  state.secretImageCredit =
+    pick.credit;
+
+  state.showWordImages =
+    toggleWordImages.checked;
+
+
+  if (
+    state.showWordImages &&
+    state.secretImage
+  ) {
+    const preload = new Image();
+    preload.src = state.secretImage;
+  }
 
 
   /* ---------- impostores ---------- */
@@ -1552,7 +2199,14 @@ function renderCarnetBack(playerIndex) {
 
   } else {
 
+    const photoHTML =
+      state.showWordImages && state.secretImage
+        ? `<img class="carnet-photo" src="${escapeHTML(state.secretImage)}" alt="${escapeHTML(state.secretWord)}" onerror="this.remove()">`
+        : "";
+
     carnetBackEl.innerHTML = `
+
+      ${photoHTML}
 
       <span class="carnet-label">
         Palabra secreta
@@ -2131,6 +2785,14 @@ function resetAll() {
 
   state.secretCategory = null;
 
+  state.secretImage = null;
+
+  state.secretImageCredit = null;
+
+  state.showWordImages = true;
+
+  toggleWordImages.checked = true;
+
   state.impostorIndices = [];
 
   state.revealIndex = 0;
@@ -2146,6 +2808,8 @@ function resetAll() {
 
   state.editingCategory = null;
 
+  state.editingWordIndex = null;
+
 
   renderPlayers();
 
@@ -2156,7 +2820,7 @@ function resetAll() {
     "1";
 
 
-  showScreen("portada");
+  showScreen("impostor-home");
 }
 
 
