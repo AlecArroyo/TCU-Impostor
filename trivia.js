@@ -278,10 +278,12 @@ const QUIZ_POINTS = [100, 200, 300, 500, 800, 1000, 1500, 2000];
 const OPTION_LETTERS = ["A", "B", "C", "D"];
 
 const triviaState = {
+  selectedModeIndex: 0,
+
   /* Host */
   hostCategory: "Todas",
   hostActiveId: TRIVIA_BANK[0].id,
-  hostHideAnswer: false,
+  hostHideAnswer: true,
   hostAskedIds: new Set(),
 
   /* Play (Millonario) */
@@ -304,13 +306,24 @@ const triviaState = {
    ========================================================== */
 
 const btnOpenTrivia = document.getElementById("btn-open-trivia");
-const btnTriviaHost = document.getElementById("btn-trivia-host");
-const btnTriviaPlay = document.getElementById("btn-trivia-play");
+const btnTriviaEmpezar = document.getElementById("btn-trivia-empezar");
+const btnTriviaComoJugar = document.getElementById("btn-trivia-como-jugar");
+const btnModePrev = document.getElementById("btn-mode-prev");
+const btnModeNext = document.getElementById("btn-mode-next");
+const btnModeStart = document.getElementById("btn-mode-start");
+const modeViewportEl = document.getElementById("mode-viewport");
+const modeTrackEl = document.getElementById("mode-track");
+const modeSlides = document.querySelectorAll("[data-mode-slide]");
+const modeDots = document.querySelectorAll("[data-mode-dot]");
 const triviaPlayCategoriesEl = document.getElementById("trivia-play-categories");
 
 /* Host */
 const hostProgressLabel = document.getElementById("host-progress-label");
 const hostCategoryFilterEl = document.getElementById("host-category-filter");
+const btnCatPrev = document.getElementById("btn-cat-prev");
+const btnCatNext = document.getElementById("btn-cat-next");
+const hostActiveCardEl = document.getElementById("host-active-card");
+const btnHostPrev = document.getElementById("btn-host-prev");
 const btnHostRandom = document.getElementById("btn-host-random");
 const btnHostToggleAnswer = document.getElementById("btn-host-toggle-answer");
 const btnHostReset = document.getElementById("btn-host-reset");
@@ -370,9 +383,26 @@ function getFilteredQuestions(category) {
    ========================================================== */
 
 btnOpenTrivia.addEventListener("click", () => {
+  showScreen("trivia-home");
+});
+
+btnTriviaEmpezar.addEventListener("click", () => {
   renderTriviaPlayCategories();
   showScreen("trivia-menu");
+  renderModeCarousel();
 });
+
+btnTriviaComoJugar.addEventListener("click", () => {
+  showScreen("trivia-reglas");
+});
+
+document
+  .querySelectorAll('[data-action="volver-trivia-home"]')
+  .forEach(btn => {
+    btn.addEventListener("click", () => {
+      showScreen("trivia-home");
+    });
+  });
 
 document
   .querySelectorAll('[data-action="volver-trivia-menu"]')
@@ -380,15 +410,157 @@ document
     btn.addEventListener("click", () => {
       renderTriviaPlayCategories();
       showScreen("trivia-menu");
+      renderModeCarousel();
     });
   });
 
-btnTriviaHost.addEventListener("click", openTriviaHost);
-btnTriviaPlay.addEventListener("click", startTriviaPlay);
+function setModeSlide(index) {
+  const total = modeSlides.length;
+  triviaState.selectedModeIndex = ((index % total) + total) % total;
+  renderModeCarousel();
+}
+
+function syncModeViewportHeight() {
+  const activeSlide = modeSlides[triviaState.selectedModeIndex];
+  if (activeSlide && activeSlide.offsetHeight > 0) {
+    modeViewportEl.style.height = `${activeSlide.offsetHeight + 14}px`;
+  }
+}
+
+function renderModeCarousel() {
+  const idx = triviaState.selectedModeIndex;
+
+  modeTrackEl.classList.remove("is-dragging");
+  modeTrackEl.style.transform = `translate3d(calc(-${idx * 100}% - ${idx * 14}px), 0, 0)`;
+
+  modeSlides.forEach(slide => {
+    slide.classList.toggle(
+      "is-active",
+      Number(slide.dataset.modeSlide) === idx
+    );
+  });
+
+  modeDots.forEach(dot => {
+    dot.classList.toggle(
+      "is-active",
+      Number(dot.dataset.modeDot) === idx
+    );
+  });
+
+  btnModeStart.textContent =
+    idx === 0 ? "Abrir Modo Host" : "Empezar a jugar";
+
+  syncModeViewportHeight();
+}
+
+window.addEventListener("resize", syncModeViewportHeight);
+
+btnModePrev.addEventListener("click", () => {
+  setModeSlide(triviaState.selectedModeIndex - 1);
+});
+
+btnModeNext.addEventListener("click", () => {
+  setModeSlide(triviaState.selectedModeIndex + 1);
+});
+
+modeDots.forEach(dot => {
+  dot.addEventListener("click", () => {
+    setModeSlide(Number(dot.dataset.modeDot));
+  });
+});
+
+/* Arrastre suave con dedo o mouse en el carrusel */
+let dragStartX = null;
+let dragDeltaX = 0;
+
+function startModeDrag(clientX) {
+  dragStartX = clientX;
+  dragDeltaX = 0;
+  modeTrackEl.classList.add("is-dragging");
+}
+
+function moveModeDrag(clientX) {
+  if (dragStartX === null) {
+    return;
+  }
+  dragDeltaX = clientX - dragStartX;
+  const idx = triviaState.selectedModeIndex;
+  modeTrackEl.style.transform =
+    `translate3d(calc(-${idx * 100}% - ${idx * 14}px + ${dragDeltaX}px), 0, 0)`;
+}
+
+function endModeDrag() {
+  if (dragStartX === null) {
+    return;
+  }
+  const delta = dragDeltaX;
+  dragStartX = null;
+  dragDeltaX = 0;
+
+  if (Math.abs(delta) > 45) {
+    setModeSlide(
+      delta < 0
+        ? triviaState.selectedModeIndex + 1
+        : triviaState.selectedModeIndex - 1
+    );
+  } else {
+    renderModeCarousel();
+  }
+}
+
+modeViewportEl.addEventListener(
+  "touchstart",
+  event => startModeDrag(event.changedTouches[0].clientX),
+  { passive: true }
+);
+
+modeViewportEl.addEventListener(
+  "touchmove",
+  event => moveModeDrag(event.changedTouches[0].clientX),
+  { passive: true }
+);
+
+modeViewportEl.addEventListener("touchend", endModeDrag, { passive: true });
+
+modeViewportEl.addEventListener("mousedown", event => {
+  if (event.target.closest("button")) {
+    return;
+  }
+  startModeDrag(event.clientX);
+});
+
+window.addEventListener("mousemove", event => {
+  moveModeDrag(event.clientX);
+});
+
+window.addEventListener("mouseup", endModeDrag);
+
+document.addEventListener("keydown", event => {
+  const menuScreen = document.querySelector('[data-screen="trivia-menu"]');
+  if (!menuScreen || !menuScreen.classList.contains("is-active")) {
+    return;
+  }
+
+  if (event.key === "ArrowLeft") {
+    setModeSlide(triviaState.selectedModeIndex - 1);
+  } else if (event.key === "ArrowRight") {
+    setModeSlide(triviaState.selectedModeIndex + 1);
+  }
+});
+
+btnModeStart.addEventListener("click", () => {
+  if (triviaState.selectedModeIndex === 0) {
+    openTriviaHost();
+  } else {
+    startTriviaPlay();
+  }
+});
+
 btnQuizReplay.addEventListener("click", startTriviaPlay);
 btnQuizToMenu.addEventListener("click", () => {
   renderTriviaPlayCategories();
   showScreen("trivia-menu");
+  renderModeCarousel();
 });
 
 
@@ -408,6 +580,7 @@ function renderTriviaPlayCategories() {
     btn.addEventListener("click", () => {
       triviaState.playCategory = cat;
       renderTriviaPlayCategories();
+      syncModeViewportHeight();
     });
 
     triviaPlayCategoriesEl.appendChild(btn);
@@ -420,10 +593,12 @@ function renderTriviaPlayCategories() {
    ========================================================== */
 
 function openTriviaHost() {
+  triviaState.hostHideAnswer = true;
   renderHostFilters();
   ensureValidHostSelection();
   renderHostView();
   showScreen("trivia-host");
+  requestAnimationFrame(updateHostCatArrows);
 }
 
 function ensureValidHostSelection() {
@@ -433,36 +608,72 @@ function ensureValidHostSelection() {
   }
 }
 
+function updateHostCatArrows() {
+  const maxScroll =
+    hostCategoryFilterEl.scrollWidth - hostCategoryFilterEl.clientWidth;
+  btnCatPrev.disabled = hostCategoryFilterEl.scrollLeft <= 2;
+  btnCatNext.disabled = hostCategoryFilterEl.scrollLeft >= maxScroll - 2;
+}
+
 function renderHostFilters() {
   const categories = getTriviaCategories();
-  hostCategoryFilterEl.innerHTML = "";
 
-  categories.forEach(cat => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className =
-      triviaState.hostCategory === cat
-        ? "category-chip is-active"
-        : "category-chip";
-    btn.textContent = cat;
+  if (hostCategoryFilterEl.children.length === 0) {
+    categories.forEach(cat => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "category-chip";
+      btn.dataset.cat = cat;
+      btn.textContent = cat;
 
-    btn.addEventListener("click", () => {
-      triviaState.hostCategory = cat;
-      ensureValidHostSelection();
-      renderHostFilters();
-      renderHostView();
+      btn.addEventListener("click", () => {
+        triviaState.hostCategory = cat;
+        triviaState.hostHideAnswer = true;
+        ensureValidHostSelection();
+        renderHostFilters();
+        renderHostView();
+        btn.scrollIntoView({
+          behavior: "smooth",
+          inline: "center",
+          block: "nearest"
+        });
+      });
+
+      hostCategoryFilterEl.appendChild(btn);
     });
+  }
 
-    hostCategoryFilterEl.appendChild(btn);
+  [...hostCategoryFilterEl.children].forEach(btn => {
+    btn.classList.toggle(
+      "is-active",
+      btn.dataset.cat === triviaState.hostCategory
+    );
   });
+
+  updateHostCatArrows();
 }
+
+btnCatPrev.addEventListener("click", () => {
+  hostCategoryFilterEl.scrollBy({ left: -170, behavior: "smooth" });
+});
+
+btnCatNext.addEventListener("click", () => {
+  hostCategoryFilterEl.scrollBy({ left: 170, behavior: "smooth" });
+});
+
+hostCategoryFilterEl.addEventListener("scroll", updateHostCatArrows, {
+  passive: true
+});
+
+window.addEventListener("resize", updateHostCatArrows);
 
 function renderHostView() {
   const list = getFilteredQuestions(triviaState.hostCategory);
+  const doneInList = list.filter(q => triviaState.hostAskedIds.has(q.id)).length;
   const totalDoneInAll = triviaState.hostAskedIds.size;
 
-  hostProgressLabel.textContent =
-    `${totalDoneInAll} de ${TRIVIA_BANK.length} hechas`;
+  hostProgressLabel.textContent = `${doneInList} / ${list.length} hechas`;
+  btnHostReset.hidden = totalDoneInAll === 0;
 
   const currentIdx = Math.max(
     0,
@@ -480,15 +691,15 @@ function renderHostView() {
 
     hostAnswerBox.classList.toggle("is-hidden", triviaState.hostHideAnswer);
     btnHostToggleAnswer.textContent =
-      triviaState.hostHideAnswer ? "Mostrar respuesta" : "Ocultar respuesta";
+      triviaState.hostHideAnswer ? "Mostrar" : "Ocultar";
 
-    btnHostMark.textContent = isAsked ? "Hecha ✓ (desmarcar)" : "Marcar como hecha";
-    btnHostMark.classList.toggle("is-active", isAsked);
+    btnHostMark.textContent = isAsked ? "✓ Hecha" : "Marcar hecha";
+    btnHostMark.classList.toggle("is-done", isAsked);
   }
 
   hostQuestionListEl.innerHTML = "";
 
-  list.forEach(q => {
+  list.forEach((q, idx) => {
     const isSelected = q.id === triviaState.hostActiveId;
     const isDone = triviaState.hostAskedIds.has(q.id);
 
@@ -505,26 +716,39 @@ function renderHostView() {
 
     const titleSpan = document.createElement("span");
     titleSpan.className = "host-q-title";
-    titleSpan.textContent = q.question;
+    titleSpan.textContent = `${idx + 1}. ${q.question}`;
 
     const statusSpan = document.createElement("span");
     statusSpan.className = "host-q-status";
-    statusSpan.textContent = isDone ? "Hecha ✓" : "Ver";
+    statusSpan.textContent = isDone ? "✓ Hecha" : "Elegir";
 
     btn.append(titleSpan, statusSpan);
 
     btn.addEventListener("click", () => {
       triviaState.hostActiveId = q.id;
+      triviaState.hostHideAnswer = true;
       renderHostView();
+      hostActiveCardEl.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest"
+      });
     });
 
     hostQuestionListEl.appendChild(btn);
   });
 }
 
-btnHostToggleAnswer.addEventListener("click", () => {
+btnHostToggleAnswer.addEventListener("click", event => {
+  event.stopPropagation();
   triviaState.hostHideAnswer = !triviaState.hostHideAnswer;
   renderHostView();
+});
+
+hostAnswerBox.addEventListener("click", () => {
+  if (triviaState.hostHideAnswer) {
+    triviaState.hostHideAnswer = false;
+    renderHostView();
+  }
 });
 
 btnHostMark.addEventListener("click", () => {
@@ -542,17 +766,47 @@ btnHostMark.addEventListener("click", () => {
   renderHostView();
 });
 
-btnHostNext.addEventListener("click", () => {
+function stepHostQuestion(delta) {
   const list = getFilteredQuestions(triviaState.hostCategory);
   if (list.length === 0) {
     return;
   }
 
   const idx = list.findIndex(q => q.id === triviaState.hostActiveId);
-  const nextIdx = (idx + 1) % list.length;
+  const nextIdx = ((idx + delta) % list.length + list.length) % list.length;
   triviaState.hostActiveId = list[nextIdx].id;
+  triviaState.hostHideAnswer = true;
   renderHostView();
-});
+}
+
+btnHostPrev.addEventListener("click", () => stepHostQuestion(-1));
+btnHostNext.addEventListener("click", () => stepHostQuestion(1));
+
+/* Swipe horizontal sobre la tarjeta de Host para pasar de pregunta */
+let hostSwipeX = null;
+
+hostActiveCardEl.addEventListener(
+  "touchstart",
+  event => {
+    hostSwipeX = event.changedTouches[0].clientX;
+  },
+  { passive: true }
+);
+
+hostActiveCardEl.addEventListener(
+  "touchend",
+  event => {
+    if (hostSwipeX === null) {
+      return;
+    }
+    const delta = event.changedTouches[0].clientX - hostSwipeX;
+    hostSwipeX = null;
+    if (Math.abs(delta) > 50) {
+      stepHostQuestion(delta < 0 ? 1 : -1);
+    }
+  },
+  { passive: true }
+);
 
 btnHostRandom.addEventListener("click", () => {
   const list = getFilteredQuestions(triviaState.hostCategory);
@@ -574,6 +828,7 @@ btnHostRandom.addEventListener("click", () => {
 
   const pick = pool[Math.floor(Math.random() * pool.length)];
   triviaState.hostActiveId = pick.id;
+  triviaState.hostHideAnswer = true;
   renderHostView();
 });
 

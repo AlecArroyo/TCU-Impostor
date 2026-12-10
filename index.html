@@ -316,48 +316,60 @@
 
   <section class="screen" data-screen="impostor-home">
 
-    <header class="screen-header">
+    <nav class="game-nav-bar" aria-label="Navegación">
       <button
-        class="btn-icon"
+        class="back-pill"
         type="button"
         data-action="volver-portada"
-        aria-label="Volver a TCU-782 Games"
       >
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M15 18l-6-6 6-6"/>
-        </svg>
+        <span class="back-pill-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+        </span>
+        <span class="back-pill-label">Regresar</span>
       </button>
+    </nav>
 
-      <div class="header-title-group">
-        <h2>TCU Impostor</h2>
-        <span class="header-meta">Juego grupal · 3 o más personas</span>
+    <div class="game-landing-body">
+
+      <div class="game-landing-hero">
+        <h2 class="game-hero-title">
+          TCU <span class="accent-teal">IMPOSTOR</span>
+        </h2>
+
+        <div class="sky-tags">
+          <span class="sky-tag">Juego grupal</span>
+          <span class="sky-tag">3 o más personas</span>
+        </div>
       </div>
-    </header>
 
-    <div class="portada-content impostor-card">
+      <div class="portada-content impostor-card">
 
-      <span class="eyebrow">Todo el grupo ve la palabra, menos una persona</span>
+        <span class="eyebrow">Todo el grupo ve la palabra, menos una persona</span>
 
-      <p class="tagline">
-        Cada quien revisa su carnet en privado y da pistas de una sola palabra.
-        Descubran al impostor antes de que se escape con la marea.
-      </p>
+        <p class="tagline">
+          Cada quien revisa su carnet en privado y da pistas de una sola palabra.
+          Descubran al impostor antes de que se escape con la marea.
+        </p>
 
-      <div class="portada-actions">
+        <div class="portada-actions">
 
-        <button class="btn btn-primary btn-block" id="btn-empezar">
-          Nueva partida
-        </button>
-
-        <div class="portada-secondary">
-
-          <button class="btn btn-ghost" id="btn-como-jugar">
-            Cómo se juega
+          <button class="btn btn-primary btn-block" id="btn-empezar">
+            Nueva partida
           </button>
 
-          <button class="btn btn-ghost" id="btn-banco-palabras">
-            Banco de palabras
-          </button>
+          <div class="portada-secondary">
+
+            <button class="btn btn-ghost" id="btn-como-jugar">
+              Cómo se juega
+            </button>
+
+            <button class="btn btn-ghost" id="btn-banco-palabras">
+              Banco de palabras
+            </button>
+
+          </div>
 
         </div>
 
@@ -969,66 +981,224 @@
   </section>
 
 
-  <!-- ===================== SABERES DEL GOLFO — MENÚ ===================== -->
+  <!-- ===================== SABERES DEL GOLFO — PORTADA DEL JUEGO ===================== -->
 
-  <section class="screen" data-screen="trivia-menu">
+  <section class="screen" data-screen="trivia-home">
+
+    <nav class="game-nav-bar" aria-label="Navegación">
+      <button
+        class="back-pill"
+        type="button"
+        data-action="volver-portada"
+      >
+        <span class="back-pill-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+        </span>
+        <span class="back-pill-label">Regresar</span>
+      </button>
+    </nav>
+
+    <div class="game-landing-body">
+
+      <div class="game-landing-hero">
+        <h2 class="game-hero-title">
+          <span class="accent-amber">SABERES</span> DEL GOLFO
+        </h2>
+
+        <div class="sky-tags">
+          <span class="sky-tag">Trivia cultural</span>
+          <span class="sky-tag">2 modalidades</span>
+        </div>
+      </div>
+
+      <div class="portada-content impostor-card">
+
+        <span class="eyebrow">Cultura, mar y manglares de Nicoya</span>
+
+        <p class="tagline">
+          Compartí y poné a prueba conocimientos sobre los manglares, el mar y
+          las tradiciones de la Península de Nicoya en actividades abiertas o jugando.
+        </p>
+
+        <div class="portada-actions">
+
+          <button class="btn btn-primary btn-block" id="btn-trivia-empezar">
+            Nueva partida
+          </button>
+
+          <button class="btn btn-ghost btn-block" id="btn-trivia-como-jugar">
+            Cómo se juega
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- ===================== SABERES DEL GOLFO — CÓMO SE JUEGA ===================== -->
+
+  <section class="screen" data-screen="trivia-reglas">
 
     <header class="screen-header">
       <button
         class="btn-icon"
         type="button"
-        data-action="volver-portada"
-        aria-label="Volver a TCU-782 Games"
+        data-action="volver-trivia-home"
+        aria-label="Volver"
       >
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M15 18l-6-6 6-6"/>
         </svg>
       </button>
 
-      <div class="header-title-group">
-        <h2>Saberes del Golfo</h2>
-        <span class="header-meta">Preguntas sobre cultura, mar y manglares</span>
-      </div>
+      <h2>Cómo se juega</h2>
     </header>
 
-    <p class="lead">
-      Elegí cómo querés usar este juego hoy: como guía para hacer preguntas al público
-      o en modo trivia con 4 opciones.
-    </p>
+    <ol class="rules-list">
+      <li>
+        Tocá <strong>Nueva partida</strong> para elegir entre las dos modalidades disponibles.
+      </li>
+      <li>
+        En <strong>Modo Host (Guía)</strong> podés filtrar preguntas por tema, ver la respuesta correcta al instante y leer un dato cultural para conversar con las personas alrededor.
+      </li>
+      <li>
+        En <strong>Modo Jugar</strong> respondés rondas de preguntas con <strong>4 opciones</strong> (A, B, C, D) sumando puntos a medida que avanzás.
+      </li>
+      <li>
+        Contás con dos comodines por partida: <strong>50 / 50</strong> (descarta dos opciones incorrectas) y <strong>Cambiar pregunta</strong>.
+      </li>
+      <li>
+        Después de cada respuesta aparece una nota cultural breve sobre el Golfo y la Península de Nicoya.
+      </li>
+    </ol>
 
-    <div class="mode-stack">
+    <button class="btn btn-primary btn-block" data-action="volver-trivia-home">
+      Entendido
+    </button>
 
-      <button type="button" class="mode-card" id="btn-trivia-host">
-        <div class="mode-card-top">
-          <span class="mode-pill mode-pill--mar">En campo</span>
-          <span class="mode-arrow" aria-hidden="true">→</span>
+  </section>
+
+
+  <!-- ===================== SABERES DEL GOLFO — MENÚ DE MODALIDAD ===================== -->
+
+  <section class="screen" data-screen="trivia-menu">
+
+    <nav class="game-nav-bar" aria-label="Navegación">
+      <button
+        class="back-pill"
+        type="button"
+        data-action="volver-trivia-home"
+      >
+        <span class="back-pill-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+        </span>
+        <span class="back-pill-label">Regresar</span>
+      </button>
+    </nav>
+
+    <div class="game-landing-body">
+
+      <div class="game-landing-hero">
+        <h2 class="game-hero-title">
+          <span class="accent-amber">SABERES</span> DEL GOLFO
+        </h2>
+      </div>
+
+      <div class="mode-selector-stage">
+
+      <div class="mode-prompt-pill">
+        ¿Cómo quieres jugar este juego?
+      </div>
+
+      <div class="mode-carousel-row">
+
+        <button
+          type="button"
+          class="mode-nav-btn"
+          id="btn-mode-prev"
+          aria-label="Modo anterior"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+        </button>
+
+        <div class="mode-viewport" id="mode-viewport">
+
+          <div class="mode-track" id="mode-track">
+
+            <article class="mode-card is-active" data-mode-slide="0">
+              <div class="mode-card-top">
+                <span class="mode-pill mode-pill--mar">En campo</span>
+              </div>
+              <h3>Modo Host (Guía)</h3>
+              <p>
+                Seleccioná preguntas de la lista, mirá al instante la respuesta correcta y
+                un dato cultural para conversar con las personas alrededor.
+              </p>
+            </article>
+
+            <article class="mode-card" data-mode-slide="1">
+              <div class="mode-card-top">
+                <span class="mode-pill mode-pill--teal">4 opciones</span>
+              </div>
+              <h3>Modo Jugar</h3>
+              <p>
+                Respondé preguntas estilo <strong>¿Quién quiere ser millonario?</strong>
+                con comodines de 50/50 y cambio de pregunta.
+              </p>
+
+              <div class="trivia-cat-picker">
+                <span class="trivia-cat-label">Tema de la partida</span>
+                <div class="category-grid trivia-compact-cats" id="trivia-play-categories"></div>
+              </div>
+            </article>
+
+          </div>
+
         </div>
-        <h3>Modo Host (Guía)</h3>
-        <p>
-          Seleccioná preguntas de la lista, mirá al instante la respuesta correcta y
-          un dato cultural para conversar con las personas alrededor.
-        </p>
+
+        <button
+          type="button"
+          class="mode-nav-btn"
+          id="btn-mode-next"
+          aria-label="Modo siguiente"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18l6-6-6-6"/>
+          </svg>
+        </button>
+
+      </div>
+
+      <div class="mode-dots" role="tablist" aria-label="Seleccionar modalidad">
+        <button
+          type="button"
+          class="mode-dot is-active"
+          data-mode-dot="0"
+          aria-label="Modo Host"
+        ></button>
+        <button
+          type="button"
+          class="mode-dot"
+          data-mode-dot="1"
+          aria-label="Modo Jugar"
+        ></button>
+      </div>
+
+      <button type="button" class="btn btn-primary mode-start-btn" id="btn-mode-start">
+        Empezar a jugar
       </button>
 
-      <div class="mode-card mode-card--play">
-        <div class="mode-card-top">
-          <span class="mode-pill mode-pill--teal">4 opciones</span>
-        </div>
-        <h3>Modo Jugar</h3>
-        <p>
-          Responde preguntas estilo <strong>¿Quién quiere ser millonario?</strong>
-          con comodines de 50/50 y cambio de pregunta.
-        </p>
-
-        <div class="trivia-cat-picker">
-          <span class="trivia-cat-label">Tema de la partida</span>
-          <div class="category-grid" id="trivia-play-categories"></div>
-        </div>
-
-        <button type="button" class="btn btn-primary btn-block" id="btn-trivia-play">
-          Empezar a jugar
-        </button>
-      </div>
+    </div>
 
     </div>
 
@@ -1039,71 +1209,134 @@
 
   <section class="screen" data-screen="trivia-host">
 
-    <header class="screen-header">
+    <nav class="game-nav-bar" aria-label="Navegación de Modo Host">
       <button
-        class="btn-icon"
+        class="back-pill"
         type="button"
         data-action="volver-trivia-menu"
-        aria-label="Volver a Saberes del Golfo"
       >
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M15 18l-6-6 6-6"/>
-        </svg>
+        <span class="back-pill-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+        </span>
+        <span class="back-pill-label">Regresar</span>
       </button>
+    </nav>
 
-      <div class="header-title-group">
-        <h2>Modo Host · Guía</h2>
-        <span class="header-meta" id="host-progress-label">0 de 0 hechas</span>
-      </div>
-    </header>
+    <div class="host-section">
+      <span class="host-section-label">Categorías</span>
 
-    <div class="host-toolbar">
-      <div class="category-grid host-filters" id="host-category-filter"></div>
-
-      <div class="host-quick-actions">
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-host-random">
-          Pregunta al azar
+      <div class="host-cat-bar">
+        <button
+          type="button"
+          class="host-cat-arrow"
+          id="btn-cat-prev"
+          aria-label="Desplazar categorías a la izquierda"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
         </button>
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-host-toggle-answer">
-          Ocultar respuesta
-        </button>
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-host-reset">
-          Reiniciar marcas
+
+        <div class="host-cat-rail" id="host-category-filter" role="tablist" aria-label="Filtrar por categoría"></div>
+
+        <button
+          type="button"
+          class="host-cat-arrow"
+          id="btn-cat-next"
+          aria-label="Desplazar categorías a la derecha"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18l6-6-6-6"/>
+          </svg>
         </button>
       </div>
     </div>
 
-    <article class="host-active-card" id="host-active-card">
+    <div class="host-stage">
 
-      <div class="host-card-top">
-        <span class="trivia-badge" id="host-active-category">—</span>
-        <span class="host-card-index" id="host-active-index">1 / 1</span>
-      </div>
+      <span class="host-section-label">Pregunta</span>
 
-      <h3 class="host-question-text" id="host-active-question">
-        Seleccioná una pregunta de la lista
-      </h3>
+      <article class="host-active-card" id="host-active-card">
 
-      <div class="host-answer-box" id="host-answer-box">
-        <span class="host-answer-label">Respuesta correcta</span>
-        <p class="host-answer-value" id="host-active-answer">—</p>
-        <p class="host-answer-note" id="host-active-note"></p>
-      </div>
+        <div class="host-card-top">
+          <div class="host-card-meta">
+            <span class="trivia-badge" id="host-active-category">—</span>
+            <span class="host-card-index" id="host-active-index">1 / 1</span>
+          </div>
 
-      <div class="host-card-actions">
-        <button type="button" class="btn btn-ghost" id="btn-host-mark">
-          Marcar como hecha
+          <button type="button" class="host-mark-chip" id="btn-host-mark">
+            Marcar hecha
+          </button>
+        </div>
+
+        <h3 class="host-question-text" id="host-active-question">
+          Seleccioná una pregunta
+        </h3>
+
+        <div class="host-answer-box" id="host-answer-box">
+          <div class="host-answer-header">
+            <span class="host-answer-label">Respuesta correcta</span>
+            <button type="button" class="host-eye-btn" id="btn-host-toggle-answer">
+              Ocultar
+            </button>
+          </div>
+          <p class="host-answer-value" id="host-active-answer">—</p>
+          <p class="host-answer-note" id="host-active-note"></p>
+        </div>
+
+      </article>
+
+      <div class="host-nav-controls">
+        <button
+          type="button"
+          class="btn btn-ghost host-prev-btn"
+          id="btn-host-prev"
+          aria-label="Pregunta anterior"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
         </button>
-        <button type="button" class="btn btn-primary" id="btn-host-next">
-          Siguiente
+
+        <button type="button" class="btn btn-primary host-next-btn" id="btn-host-next">
+          Siguiente pregunta
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-ghost host-random-btn"
+          id="btn-host-random"
+          aria-label="Elegir pregunta al azar"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
+          </svg>
+          <span>Azar</span>
         </button>
       </div>
 
-    </article>
+      <details class="host-collapsible" id="host-collapsible">
+        <summary class="host-collapsible-summary">
+          <span class="host-collapsible-title">
+            <strong>Todas las preguntas</strong>
+            <span class="count-badge" id="host-progress-label">0 / 20 hechas</span>
+          </span>
+          <svg class="host-collapsible-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 9l6 6 6-6"/>
+          </svg>
+        </summary>
 
-    <div class="host-list-wrap">
-      <span class="host-list-title">Todas las preguntas</span>
-      <div class="host-question-list" id="host-question-list"></div>
+        <div class="host-collapsible-body">
+          <div class="host-question-list" id="host-question-list"></div>
+
+          <button type="button" class="btn btn-ghost btn-sm btn-block host-reset-btn" id="btn-host-reset">
+            Desmarcar todas las hechas
+          </button>
+        </div>
+      </details>
+
     </div>
 
   </section>
