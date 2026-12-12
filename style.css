@@ -4214,6 +4214,130 @@ textarea{
 }
 
 
+.admin-image-box[hidden]{
+  display:none;
+}
+
+.admin-image-info{
+  flex:1;
+  min-width:0;
+  font-size:.82rem;
+  font-weight:600;
+  color:var(--ink-dim);
+  overflow-wrap:anywhere;
+}
+
+.admin-photo-section{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.admin-photo-label{
+  font-size:.88rem;
+  font-weight:700;
+  color:var(--ink);
+}
+
+.admin-photo-actions{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+}
+
+.admin-photo-actions .btn{
+  padding:9px 8px;
+  font-size:.83rem;
+}
+
+.admin-photo-status{
+  margin:0;
+  font-size:.8rem;
+  font-weight:600;
+  color:var(--ink-dim);
+}
+
+.admin-photo-status[hidden]{
+  display:none;
+}
+
+.admin-wiki-panel{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  background:var(--bg);
+  border:1px solid var(--line);
+  border-radius:var(--radius-sm);
+  padding:10px;
+}
+
+.admin-wiki-panel[hidden]{
+  display:none;
+}
+
+.admin-wiki-note{
+  margin:0;
+  background:var(--sol-soft);
+  border-left:3px solid var(--sol);
+  border-radius:6px;
+  padding:6px 9px;
+  font-size:.75rem;
+  font-weight:600;
+  line-height:1.35;
+  color:#5F4B0D;
+}
+
+.admin-wiki-bar{
+  display:flex;
+  gap:6px;
+}
+
+.admin-wiki-bar input{
+  flex:1;
+  min-width:0;
+  background:var(--surface);
+  border:1.5px solid var(--line);
+  border-radius:var(--radius-sm);
+  padding:8px 10px;
+  color:var(--ink);
+  font-family:var(--font);
+  font-size:.88rem;
+  font-weight:600;
+}
+
+.admin-wiki-bar input:focus{
+  outline:none;
+  border-color:var(--turquesa);
+}
+
+.admin-wiki-grid{
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:6px;
+}
+
+.admin-wiki-thumb{
+  padding:0;
+  border:2px solid transparent;
+  border-radius:8px;
+  overflow:hidden;
+  background:var(--surface);
+  cursor:pointer;
+  aspect-ratio:1/1;
+}
+
+.admin-wiki-thumb.is-selected{
+  border-color:var(--turquesa);
+}
+
+.admin-wiki-thumb img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+}
+
+
 /* ---------- responsive ---------- */
 
 @media (prefers-reduced-motion:reduce){

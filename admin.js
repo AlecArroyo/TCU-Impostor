@@ -813,6 +813,47 @@ adminEls.backToCats.addEventListener("click", () => openAdminCategories());
 
 /* ---------- palabras ---------- */
 
+/* ---------- compresión de foto local (cabe en Google Sheets y localStorage) ---------- */
+
+const MAX_UPLOAD_DATA_URL_LEN = 40000;
+
+function compressImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("No se pudo leer el archivo."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("El archivo no es una imagen válida."));
+      img.onload = () => {
+        const sizes = [360, 280, 220];
+        const qualities = [0.72, 0.56, 0.42];
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+
+        for (const maxDim of sizes) {
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          for (const q of qualities) {
+            const dataUrl = canvas.toDataURL("image/jpeg", q);
+            if (dataUrl.length <= MAX_UPLOAD_DATA_URL_LEN) {
+              resolve(dataUrl);
+              return;
+            }
+          }
+        }
+        reject(new Error("La imagen es demasiado pesada. Probá con otra foto."));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function editWord(cat, index, onChanged) {
   const refresh = onChanged || renderAdminItems;
   const entry = normalizeWordEntry(WORD_BANK[cat][index]);
@@ -822,30 +863,203 @@ function editWord(cat, index, onChanged) {
   const { wrap, input } = makeField("Palabra", entry.word, { maxLength: 40 });
   body.appendChild(wrap);
 
-  let removeImage = false;
+  let currentImage = entry.image || null;
+  let currentCredit = entry.credit || null;
 
-  if (entry.image) {
-    const imgBox = document.createElement("div");
-    imgBox.className = "admin-image-box";
+  /* --- sección de foto --- */
+  const photoSection = document.createElement("div");
+  photoSection.className = "admin-photo-section";
 
-    const img = document.createElement("img");
-    img.src = entry.image;
-    img.alt = "";
+  const photoLabel = document.createElement("span");
+  photoLabel.className = "admin-photo-label";
+  photoLabel.textContent = "Foto (opcional)";
 
-    const toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.className = "btn btn-ghost btn-sm";
-    toggle.textContent = "Quitar foto";
+  const imgBox = document.createElement("div");
+  imgBox.className = "admin-image-box";
 
-    toggle.addEventListener("click", () => {
-      removeImage = !removeImage;
-      imgBox.classList.toggle("is-removed", removeImage);
-      toggle.textContent = removeImage ? "Mantener foto" : "Quitar foto";
-    });
+  const previewImg = document.createElement("img");
+  previewImg.alt = "";
 
-    imgBox.append(img, toggle);
-    body.appendChild(imgBox);
+  const previewInfo = document.createElement("span");
+  previewInfo.className = "admin-image-info";
+
+  const removeBtn = document.createElement("button");
+  removeBtn.type = "button";
+  removeBtn.className = "btn btn-ghost btn-sm";
+  removeBtn.textContent = "Quitar";
+
+  imgBox.append(previewImg, previewInfo, removeBtn);
+
+  const photoStatus = document.createElement("p");
+  photoStatus.className = "admin-photo-status";
+  photoStatus.hidden = true;
+
+  const fileInput = document.createElement("input");
+  fileInput.type = "file";
+  fileInput.accept = "image/*";
+  fileInput.hidden = true;
+
+  const actionsRow = document.createElement("div");
+  actionsRow.className = "admin-photo-actions";
+
+  const uploadBtn = document.createElement("button");
+  uploadBtn.type = "button";
+  uploadBtn.className = "btn btn-ghost btn-sm";
+  uploadBtn.textContent = "📷 Subir foto";
+
+  const wikiBtn = document.createElement("button");
+  wikiBtn.type = "button";
+  wikiBtn.className = "btn btn-ghost btn-sm";
+  wikiBtn.textContent = "🔍 Buscar en Wiki";
+
+  actionsRow.append(uploadBtn, wikiBtn);
+
+  /* mini buscador de Wikipedia/Commons */
+  const wikiPanel = document.createElement("div");
+  wikiPanel.className = "admin-wiki-panel";
+  wikiPanel.hidden = true;
+
+  const wikiNote = document.createElement("p");
+  wikiNote.className = "admin-wiki-note";
+  wikiNote.textContent =
+    "Resultados de Wikipedia/Commons: pueden no ser exactos para términos locales. Si ninguna calza, subí una foto propia o dejalo sin foto.";
+
+  const wikiForm = document.createElement("div");
+  wikiForm.className = "admin-wiki-bar";
+
+  const wikiInput = document.createElement("input");
+  wikiInput.type = "search";
+  wikiInput.placeholder = "Buscar foto...";
+  wikiInput.value = entry.word;
+
+  const wikiGo = document.createElement("button");
+  wikiGo.type = "button";
+  wikiGo.className = "btn btn-secondary btn-sm";
+  wikiGo.textContent = "Buscar";
+
+  wikiForm.append(wikiInput, wikiGo);
+
+  const wikiStatus = document.createElement("p");
+  wikiStatus.className = "admin-photo-status";
+
+  const wikiGrid = document.createElement("div");
+  wikiGrid.className = "admin-wiki-grid";
+
+  wikiPanel.append(wikiNote, wikiForm, wikiStatus, wikiGrid);
+
+  function syncPreview() {
+    if (currentImage) {
+      previewImg.src = currentImage;
+      previewInfo.textContent = currentCredit || "Foto lista";
+      imgBox.hidden = false;
+      uploadBtn.textContent = "📷 Cambiar foto";
+    } else {
+      imgBox.hidden = true;
+      uploadBtn.textContent = "📷 Subir foto";
+    }
   }
+
+  removeBtn.addEventListener("click", () => {
+    currentImage = null;
+    currentCredit = null;
+    photoStatus.hidden = true;
+    syncPreview();
+  });
+
+  uploadBtn.addEventListener("click", () => {
+    fileInput.value = "";
+    fileInput.click();
+  });
+
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) {
+      return;
+    }
+    photoStatus.textContent = "Optimizando foto...";
+    photoStatus.hidden = false;
+    uploadBtn.disabled = true;
+
+    try {
+      const dataUrl = await compressImageFile(file);
+      currentImage = dataUrl;
+      currentCredit = "Foto subida";
+      photoStatus.hidden = true;
+      wikiPanel.hidden = true;
+      syncPreview();
+    } catch (err) {
+      photoStatus.textContent = err.message || "No se pudo cargar la foto.";
+      photoStatus.hidden = false;
+    } finally {
+      uploadBtn.disabled = false;
+    }
+  });
+
+  async function runMiniWikiSearch() {
+    if (typeof searchWikimediaImages !== "function") {
+      return;
+    }
+    const q = wikiInput.value.trim();
+    if (!q) {
+      wikiStatus.textContent = "Escribí una palabra para buscar.";
+      return;
+    }
+    wikiGo.disabled = true;
+    wikiStatus.textContent = "Buscando en Wikipedia y Wikimedia Commons...";
+    wikiGrid.innerHTML = "";
+    try {
+      const results = await searchWikimediaImages(q);
+      if (results.length === 0) {
+        wikiStatus.textContent = "No encontramos fotos con ese término.";
+        return;
+      }
+      wikiStatus.textContent = "Tocá una foto para elegirla:";
+      results.forEach(res => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = currentImage === res.image
+          ? "admin-wiki-thumb is-selected"
+          : "admin-wiki-thumb";
+        const thumb = document.createElement("img");
+        thumb.src = res.image;
+        thumb.alt = q;
+        thumb.loading = "lazy";
+        card.appendChild(thumb);
+        card.addEventListener("click", () => {
+          currentImage = res.image;
+          currentCredit = res.credit || "Wikimedia Commons";
+          wikiPanel.hidden = true;
+          syncPreview();
+        });
+        wikiGrid.appendChild(card);
+      });
+    } catch {
+      wikiStatus.textContent = "No se pudo conectar con Wikimedia.";
+    } finally {
+      wikiGo.disabled = false;
+    }
+  }
+
+  wikiBtn.addEventListener("click", () => {
+    wikiPanel.hidden = !wikiPanel.hidden;
+    if (!wikiPanel.hidden) {
+      wikiInput.value = input.value.trim() || entry.word;
+      runMiniWikiSearch();
+    }
+  });
+
+  wikiGo.addEventListener("click", runMiniWikiSearch);
+  wikiInput.addEventListener("keydown", ev => {
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      ev.stopPropagation();
+      runMiniWikiSearch();
+    }
+  });
+
+  syncPreview();
+  photoSection.append(photoLabel, imgBox, fileInput, actionsRow, photoStatus, wikiPanel);
+  body.appendChild(photoSection);
 
   openAdminDialog({
     eyebrow: cat,
@@ -864,10 +1078,9 @@ function editWord(cat, index, onChanged) {
         return `"${newWord}" ya está en esta categoría.`;
       }
 
-      WORD_BANK[cat][index] =
-        entry.image && !removeImage
-          ? { word: newWord, image: entry.image, credit: entry.credit || null }
-          : newWord;
+      WORD_BANK[cat][index] = currentImage
+        ? { word: newWord, image: currentImage, credit: currentCredit || null }
+        : newWord;
 
       wordBankRepository.save(WORD_BANK);
       refreshWordViews();
