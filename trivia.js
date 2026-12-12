@@ -3,7 +3,7 @@
    Juego de preguntas con Modo Host (Guía) y Modo Jugar (4 opciones)
    ========================================================== */
 
-const TRIVIA_BANK = [
+const DEFAULT_TRIVIA_BANK = [
   /* ---------- Manglares y mar ---------- */
   {
     id: "m1",
@@ -273,16 +273,70 @@ const TRIVIA_BANK = [
   }
 ];
 
+const TRIVIA_STORAGE_KEY = "tcu-saberes-questions-v1";
+
+const triviaBankRepository = {
+  load() {
+    try {
+      const saved = localStorage.getItem(TRIVIA_STORAGE_KEY);
+      if (!saved) {
+        return structuredClone(DEFAULT_TRIVIA_BANK);
+      }
+      const parsed = JSON.parse(saved);
+      if (!Array.isArray(parsed)) {
+        return structuredClone(DEFAULT_TRIVIA_BANK);
+      }
+      return parsed;
+    } catch (error) {
+      console.error("No se pudo cargar el banco de preguntas:", error);
+      return structuredClone(DEFAULT_TRIVIA_BANK);
+    }
+  },
+
+  save(list) {
+    try {
+      localStorage.setItem(TRIVIA_STORAGE_KEY, JSON.stringify(list));
+    } catch (error) {
+      console.error("No se pudo guardar el banco de preguntas:", error);
+    }
+  },
+
+  addQuestion(list, questionObj) {
+    list.unshift(questionObj);
+    this.save(list);
+  },
+
+  deleteQuestion(list, id) {
+    const idx = list.findIndex(item => item.id === id);
+    if (idx === -1) {
+      return false;
+    }
+    list.splice(idx, 1);
+    this.save(list);
+    return true;
+  },
+
+  resetDefaults() {
+    const fresh = structuredClone(DEFAULT_TRIVIA_BANK);
+    this.save(fresh);
+    return fresh;
+  }
+};
+
+let TRIVIA_BANK = triviaBankRepository.load();
+
 const QUIZ_ROUND_SIZE = 8;
 const QUIZ_POINTS = [100, 200, 300, 500, 800, 1000, 1500, 2000];
 const OPTION_LETTERS = ["A", "B", "C", "D"];
 
 const triviaState = {
   selectedModeIndex: 0,
+  manageTab: "words",
+  manageFilter: "Todas",
 
   /* Host */
   hostCategory: "Todas",
-  hostActiveId: TRIVIA_BANK[0].id,
+  hostActiveId: TRIVIA_BANK[0]?.id || null,
   hostHideAnswer: true,
   hostAskedIds: new Set(),
 
@@ -365,16 +419,23 @@ const btnQuizToMenu = document.getElementById("btn-quiz-to-menu");
    UTILIDADES
    ========================================================== */
 
-function getTriviaCategories() {
-  const unique = [...new Set(TRIVIA_BANK.map(q => q.category))];
+function getTriviaCategories(onlyPlayable = false) {
+  const source = onlyPlayable
+    ? TRIVIA_BANK.filter(q => Array.isArray(q.options) && q.options.length >= 4)
+    : TRIVIA_BANK;
+  const unique = [...new Set(source.map(q => q.category))];
   return ["Todas", ...unique];
 }
 
-function getFilteredQuestions(category) {
+function getFilteredQuestions(category, onlyPlayable = false) {
+  const source = onlyPlayable
+    ? TRIVIA_BANK.filter(q => Array.isArray(q.options) && q.options.length >= 4)
+    : TRIVIA_BANK;
+
   if (category === "Todas") {
-    return TRIVIA_BANK;
+    return source;
   }
-  return TRIVIA_BANK.filter(q => q.category === category);
+  return source.filter(q => q.category === category);
 }
 
 
@@ -565,7 +626,10 @@ btnQuizToMenu.addEventListener("click", () => {
 
 
 function renderTriviaPlayCategories() {
-  const categories = getTriviaCategories();
+  const categories = getTriviaCategories(true);
+  if (!categories.includes(triviaState.playCategory)) {
+    triviaState.playCategory = "Todas";
+  }
   triviaPlayCategoriesEl.innerHTML = "";
 
   categories.forEach(cat => {
@@ -602,9 +666,15 @@ function openTriviaHost() {
 }
 
 function ensureValidHostSelection() {
-  const list = getFilteredQuestions(triviaState.hostCategory);
+  let list = getFilteredQuestions(triviaState.hostCategory);
+  if (list.length === 0 && triviaState.hostCategory !== "Todas") {
+    triviaState.hostCategory = "Todas";
+    list = getFilteredQuestions("Todas");
+  }
   if (!list.some(q => q.id === triviaState.hostActiveId) && list.length > 0) {
     triviaState.hostActiveId = list[0].id;
+  } else if (list.length === 0) {
+    triviaState.hostActiveId = null;
   }
 }
 
@@ -616,9 +686,13 @@ function updateHostCatArrows() {
 }
 
 function renderHostFilters() {
-  const categories = getTriviaCategories();
+  const categories = getTriviaCategories(false);
+  const catsKey = categories.join("|");
 
-  if (hostCategoryFilterEl.children.length === 0) {
+  if (hostCategoryFilterEl.dataset.catsKey !== catsKey) {
+    hostCategoryFilterEl.innerHTML = "";
+    hostCategoryFilterEl.dataset.catsKey = catsKey;
+
     categories.forEach(cat => {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -695,6 +769,14 @@ function renderHostView() {
 
     btnHostMark.textContent = isAsked ? "✓ Hecha" : "Marcar hecha";
     btnHostMark.classList.toggle("is-done", isAsked);
+  } else {
+    hostActiveCategory.textContent = "Sin preguntas";
+    hostActiveIndex.textContent = "0 / 0";
+    hostActiveQuestion.textContent =
+      "No hay preguntas cargadas. Agregá nuevas desde 'Añade palabras o preguntas'.";
+    hostActiveAnswer.textContent = "—";
+    hostActiveNote.textContent = "";
+    hostAnswerBox.classList.remove("is-hidden");
   }
 
   hostQuestionListEl.innerHTML = "";
@@ -843,7 +925,13 @@ btnHostReset.addEventListener("click", () => {
    ========================================================== */
 
 function startTriviaPlay() {
-  const pool = shuffle(getFilteredQuestions(triviaState.playCategory));
+  const pool = shuffle(getFilteredQuestions(triviaState.playCategory, true));
+  if (pool.length === 0) {
+    alert(
+      "No hay preguntas de 4 opciones en esta categoría todavía. Probá con 'Todas' o agregá una con sus 3 opciones incorrectas."
+    );
+    return;
+  }
   const roundSize = Math.min(QUIZ_ROUND_SIZE, pool.length);
 
   triviaState.deck = pool.slice(0, roundSize);
@@ -1068,5 +1156,376 @@ function showTriviaResult() {
 
   showScreen("trivia-result");
 }
+
+
+/* ==========================================================
+   ASISTENTE PASO A PASO (AÑADIR PREGUNTA A SABERES DEL GOLFO)
+   ========================================================== */
+
+const sabEls = {
+  backToGame: document.getElementById("sab-back-to-game"),
+  questionForm: document.getElementById("sab-question-form"),
+  questionInput: document.getElementById("sab-question-input"),
+  questionError: document.getElementById("sab-question-error"),
+
+  backToQuestion: document.getElementById("sab-back-to-question"),
+  answerForm: document.getElementById("sab-answer-form"),
+  answerContext: document.getElementById("sab-answer-context"),
+  answerInput: document.getElementById("sab-answer-input"),
+  answerError: document.getElementById("sab-answer-error"),
+
+  backToAnswer: document.getElementById("sab-back-to-answer"),
+  optionsForm: document.getElementById("sab-options-form"),
+  correctPreview: document.getElementById("sab-correct-preview"),
+  wrongInputs: [
+    document.getElementById("sab-wrong1-input"),
+    document.getElementById("sab-wrong2-input"),
+    document.getElementById("sab-wrong3-input")
+  ],
+  optionsError: document.getElementById("sab-options-error"),
+  optionsNext: document.getElementById("sab-options-next"),
+
+  backToOptions: document.getElementById("sab-back-to-options"),
+  noteForm: document.getElementById("sab-note-form"),
+  noteInput: document.getElementById("sab-note-input"),
+  noteNext: document.getElementById("sab-note-next"),
+
+  backToNote: document.getElementById("sab-back-to-note"),
+  summaryPreview: document.getElementById("sab-summary-preview"),
+  catGrid: document.getElementById("sab-cat-grid"),
+  newCatBox: document.getElementById("sab-new-cat-box"),
+  newCatInput: document.getElementById("sab-new-cat-input"),
+  catError: document.getElementById("sab-cat-error"),
+  saveBtn: document.getElementById("sab-save-question"),
+
+  doneSummary: document.getElementById("sab-done-summary"),
+  addAnother: document.getElementById("sab-add-another"),
+  backToGames: document.getElementById("sab-back-to-games")
+};
+
+const sabState = {
+  category: null,
+  creatingNewCat: false
+};
+
+function setSabError(el, message) {
+  el.textContent = message || "";
+  el.hidden = !message;
+}
+
+function getSabWrongValues() {
+  return sabEls.wrongInputs.map(input => input.value.trim());
+}
+
+function resetSaberesWizard() {
+  sabEls.questionInput.value = "";
+  sabEls.answerInput.value = "";
+  sabEls.wrongInputs.forEach(input => { input.value = ""; });
+  sabEls.noteInput.value = "";
+  sabEls.newCatInput.value = "";
+  sabEls.newCatBox.hidden = true;
+  sabState.category = null;
+  sabState.creatingNewCat = false;
+  [
+    sabEls.questionError,
+    sabEls.answerError,
+    sabEls.optionsError,
+    sabEls.catError
+  ].forEach(el => setSabError(el, ""));
+  updateSabOptionsButton();
+  updateSabNoteButton();
+}
+
+function goToSabStep(screen, focusEl) {
+  showScreen(screen);
+  if (focusEl) {
+    setTimeout(() => focusEl.focus(), 180);
+  }
+}
+
+function openSaberesWizard() {
+  resetSaberesWizard();
+  goToSabStep("add-sab-question", sabEls.questionInput);
+}
+
+/* ---------- Paso 4: botón adaptable ---------- */
+
+function updateSabOptionsButton() {
+  const filled = getSabWrongValues().filter(Boolean).length;
+
+  if (filled === 0) {
+    sabEls.optionsNext.textContent = "Continuar sin opciones →";
+  } else if (filled < 3) {
+    sabEls.optionsNext.textContent = `Faltan ${3 - filled} opción${3 - filled === 1 ? "" : "es"}`;
+  } else {
+    sabEls.optionsNext.textContent = "Siguiente →";
+  }
+}
+
+function updateSabNoteButton() {
+  sabEls.noteNext.textContent = sabEls.noteInput.value.trim()
+    ? "Siguiente →"
+    : "Omitir y continuar →";
+}
+
+/* ---------- Paso 6: categorías ---------- */
+
+function getSabCategoryList() {
+  return [...new Set([
+    ...DEFAULT_TRIVIA_BANK.map(q => q.category),
+    ...TRIVIA_BANK.map(q => q.category)
+  ])];
+}
+
+function renderSabSummary() {
+  const wrong = getSabWrongValues().filter(Boolean);
+  const isPlayable = wrong.length === 3;
+
+  sabEls.summaryPreview.innerHTML = "";
+
+  const info = document.createElement("div");
+  info.className = "wizard-summary-text";
+
+  const q = document.createElement("strong");
+  q.textContent = sabEls.questionInput.value.trim();
+
+  const a = document.createElement("span");
+  a.textContent = `Respuesta: ${sabEls.answerInput.value.trim()}`;
+
+  const mode = document.createElement("span");
+  mode.className = isPlayable
+    ? "manage-q-mode"
+    : "manage-q-mode is-host-only";
+  mode.textContent = isPlayable ? "Host y Jugar" : "Solo Host";
+
+  info.append(q, a, mode);
+  sabEls.summaryPreview.appendChild(info);
+}
+
+function renderSabCategories() {
+  sabEls.catGrid.innerHTML = "";
+
+  getSabCategoryList().forEach(cat => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className =
+      !sabState.creatingNewCat && sabState.category === cat
+        ? "category-chip is-active"
+        : "category-chip";
+    chip.textContent = cat;
+
+    chip.addEventListener("click", () => {
+      sabState.category = cat;
+      sabState.creatingNewCat = false;
+      sabEls.newCatBox.hidden = true;
+      setSabError(sabEls.catError, "");
+      renderSabCategories();
+    });
+
+    sabEls.catGrid.appendChild(chip);
+  });
+
+  const newChip = document.createElement("button");
+  newChip.type = "button";
+  newChip.className = sabState.creatingNewCat
+    ? "category-chip is-active"
+    : "category-chip";
+  newChip.textContent = "+ Nueva categoría";
+
+  newChip.addEventListener("click", () => {
+    sabState.creatingNewCat = true;
+    sabState.category = null;
+    sabEls.newCatBox.hidden = false;
+    setSabError(sabEls.catError, "");
+    renderSabCategories();
+    setTimeout(() => sabEls.newCatInput.focus(), 80);
+  });
+
+  sabEls.catGrid.appendChild(newChip);
+}
+
+function openSabCategoryStep() {
+  setSabError(sabEls.catError, "");
+  renderSabSummary();
+  renderSabCategories();
+  sabEls.newCatBox.hidden = !sabState.creatingNewCat;
+  showScreen("add-sab-category");
+}
+
+function saveSaberesQuestion() {
+  setSabError(sabEls.catError, "");
+
+  let category = sabState.category;
+
+  if (sabState.creatingNewCat) {
+    const name = sabEls.newCatInput.value.trim();
+    if (!name) {
+      setSabError(sabEls.catError, "Escribí el nombre de la nueva categoría.");
+      sabEls.newCatInput.focus();
+      return;
+    }
+    const existing = getSabCategoryList()
+      .find(c => c.toLowerCase() === name.toLowerCase());
+    category = existing || name;
+  }
+
+  if (!category) {
+    setSabError(sabEls.catError, "Elegí una categoría o creá una nueva.");
+    return;
+  }
+
+  const questionText = sabEls.questionInput.value.trim();
+  const correctText = sabEls.answerInput.value.trim();
+  const wrong = getSabWrongValues().filter(Boolean);
+  const noteText = sabEls.noteInput.value.trim();
+
+  if (!questionText) {
+    goToSabStep("add-sab-question", sabEls.questionInput);
+    return;
+  }
+  if (!correctText) {
+    goToSabStep("add-sab-answer", sabEls.answerInput);
+    return;
+  }
+
+  const isPlayable = wrong.length === 3;
+
+  const newQuestion = {
+    id: `custom-${Date.now()}`,
+    category,
+    question: questionText,
+    options: isPlayable ? [correctText, ...wrong] : [correctText],
+    correct: 0,
+    note: noteText || "Pregunta agregada para esta actividad del TC-782."
+  };
+
+  triviaBankRepository.addQuestion(TRIVIA_BANK, newQuestion);
+  triviaState.hostActiveId = newQuestion.id;
+  triviaState.manageFilter = "Todas";
+  ensureValidHostSelection();
+  renderTriviaPlayCategories();
+
+  sabEls.doneSummary.textContent = isPlayable
+    ? `Se guardó en "${category}" y ya aparece en Modo Host y Modo Jugar.`
+    : `Se guardó en "${category}" y ya aparece en Modo Host. Si luego querés usarla en Modo Jugar, agregala con 3 opciones incorrectas.`;
+
+  showScreen("add-sab-done");
+}
+
+/* ---------- eventos ---------- */
+
+function returnFromSaberesWizard() {
+  if (typeof openAdminCategories === "function") {
+    openAdminCategories("saberes");
+  } else {
+    showScreen("portada");
+  }
+}
+
+sabEls.backToGame.addEventListener("click", returnFromSaberesWizard);
+
+sabEls.questionInput.addEventListener("input", () => setSabError(sabEls.questionError, ""));
+
+sabEls.questionForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const text = sabEls.questionInput.value.trim();
+  if (!text) {
+    setSabError(sabEls.questionError, "Escribí la pregunta que querés agregar.");
+    sabEls.questionInput.focus();
+    return;
+  }
+  sabEls.answerContext.textContent = text;
+  goToSabStep("add-sab-answer", sabEls.answerInput);
+});
+
+sabEls.backToQuestion.addEventListener("click", () => {
+  goToSabStep("add-sab-question", sabEls.questionInput);
+});
+
+sabEls.answerInput.addEventListener("input", () => setSabError(sabEls.answerError, ""));
+
+sabEls.answerForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const text = sabEls.answerInput.value.trim();
+  if (!text) {
+    setSabError(sabEls.answerError, "Escribí la respuesta correcta.");
+    sabEls.answerInput.focus();
+    return;
+  }
+  sabEls.correctPreview.textContent = text;
+  setSabError(sabEls.optionsError, "");
+  updateSabOptionsButton();
+  goToSabStep("add-sab-options", sabEls.wrongInputs[0]);
+});
+
+sabEls.backToAnswer.addEventListener("click", () => {
+  goToSabStep("add-sab-answer", sabEls.answerInput);
+});
+
+sabEls.wrongInputs.forEach(input => {
+  input.addEventListener("input", () => {
+    setSabError(sabEls.optionsError, "");
+    updateSabOptionsButton();
+  });
+});
+
+sabEls.optionsForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const wrong = getSabWrongValues().filter(Boolean);
+
+  if (wrong.length > 0 && wrong.length < 3) {
+    setSabError(
+      sabEls.optionsError,
+      "Completá las 3 opciones para usarla en Modo Jugar, o borralas para continuar solo con Modo Host."
+    );
+    return;
+  }
+
+  const correct = sabEls.answerInput.value.trim().toLowerCase();
+  const lowered = wrong.map(w => w.toLowerCase());
+
+  if (lowered.includes(correct)) {
+    setSabError(sabEls.optionsError, "Una opción incorrecta es igual a la respuesta correcta.");
+    return;
+  }
+  if (new Set(lowered).size !== lowered.length) {
+    setSabError(sabEls.optionsError, "Hay opciones incorrectas repetidas.");
+    return;
+  }
+
+  updateSabNoteButton();
+  goToSabStep("add-sab-note", sabEls.noteInput);
+});
+
+sabEls.backToOptions.addEventListener("click", () => {
+  updateSabOptionsButton();
+  showScreen("add-sab-options");
+});
+
+sabEls.noteInput.addEventListener("input", updateSabNoteButton);
+
+sabEls.noteForm.addEventListener("submit", event => {
+  event.preventDefault();
+  openSabCategoryStep();
+});
+
+sabEls.backToNote.addEventListener("click", () => {
+  goToSabStep("add-sab-note", sabEls.noteInput);
+});
+
+sabEls.newCatInput.addEventListener("input", () => setSabError(sabEls.catError, ""));
+
+sabEls.newCatInput.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    saveSaberesQuestion();
+  }
+});
+
+sabEls.saveBtn.addEventListener("click", saveSaberesQuestion);
+
+sabEls.addAnother.addEventListener("click", openSaberesWizard);
+
+sabEls.backToGames.addEventListener("click", returnFromSaberesWizard);
 
 renderTriviaPlayCategories();

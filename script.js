@@ -379,7 +379,9 @@ const state = {
 
   editingCategory: null,
 
-  editingWordIndex: null
+  editingWordIndex: null,
+
+  wordReturnScreen: "banco"
 };
 
 
@@ -394,9 +396,6 @@ const btnEmpezar =
 
 const btnComoJugar =
   document.getElementById("btn-como-jugar");
-
-const btnBancoPalabras =
-  document.getElementById("btn-banco-palabras");
 
 
 /* Setup */
@@ -695,11 +694,6 @@ btnComoJugar.addEventListener(
   () => showScreen("reglas")
 );
 
-btnBancoPalabras.addEventListener(
-  "click",
-  openWordBank
-);
-
 
 /* ==========================================================
    BANCO DE PALABRAS — ADMINISTRACIÓN
@@ -707,26 +701,33 @@ btnBancoPalabras.addEventListener(
 
 function openWordBank() {
 
+  state.wordReturnScreen = "banco";
+
   renderCategoryManager();
 
   showScreen("banco");
 }
 
 
-function renderCategoryManager() {
+function renderCategoryManager(
+  targetListEl = categoryManagerListEl,
+  returnScreen = state.wordReturnScreen
+) {
 
   const categories =
     wordBankRepository.getCategories(WORD_BANK);
 
-  categoryManagerListEl.innerHTML = "";
+  targetListEl.innerHTML = "";
 
-  categoryTotalLabel.textContent =
-    `${categories.length} categorías`;
+  if (targetListEl === categoryManagerListEl) {
+    categoryTotalLabel.textContent =
+      `${categories.length} categorías`;
+  }
 
 
   if (categories.length === 0) {
 
-    categoryManagerListEl.innerHTML = `
+    targetListEl.innerHTML = `
       <div class="empty-words">
         <strong>No hay categorías</strong>
         Creá tu primera categoría para comenzar.
@@ -775,10 +776,13 @@ function renderCategoryManager() {
 
     card.addEventListener(
       "click",
-      () => openCategory(category)
+      () => {
+        state.wordReturnScreen = returnScreen;
+        openCategory(category);
+      }
     );
 
-    categoryManagerListEl.appendChild(card);
+    targetListEl.appendChild(card);
 
   });
 }
@@ -1394,46 +1398,43 @@ wordForm.addEventListener(
 
 /* ---------- volver ---------- */
 
+function returnToWordBankOrigin() {
+  renderCategoryManager(categoryManagerListEl, "banco");
+  showScreen("banco");
+}
+
+
 btnVolverBanco.addEventListener(
   "click",
-  () => {
-
-    renderCategoryManager();
-
-    showScreen("banco");
-
-  }
+  returnToWordBankOrigin
 );
 
 
 /* ---------- nueva categoría ---------- */
 
+function openNewCategoryForm(returnScreen) {
+
+  state.wordReturnScreen = returnScreen;
+
+  categoryForm.reset();
+
+  showScreen("nueva-categoria");
+
+  setTimeout(
+    () => categoryNameInput.focus(),
+    250
+  );
+}
+
 btnNuevaCategoria.addEventListener(
   "click",
-  () => {
-
-    categoryForm.reset();
-
-    showScreen("nueva-categoria");
-
-    setTimeout(
-      () => categoryNameInput.focus(),
-      250
-    );
-
-  }
+  () => openNewCategoryForm("banco")
 );
 
 
 btnVolverBancoForm.addEventListener(
   "click",
-  () => {
-
-    renderCategoryManager();
-
-    showScreen("banco");
-
-  }
+  returnToWordBankOrigin
 );
 
 
@@ -1558,9 +1559,7 @@ btnEliminarCategoria.addEventListener(
 
     renderCategories();
 
-    renderCategoryManager();
-
-    showScreen("banco");
+    returnToWordBankOrigin();
 
   }
 );
@@ -2822,6 +2821,481 @@ function resetAll() {
 
   showScreen("impostor-home");
 }
+
+
+/* ==========================================================
+   ASISTENTE PASO A PASO (AÑADIR PALABRA A TCU IMPOSTOR)
+   ========================================================== */
+
+const wizardBackToGame =
+  document.getElementById("wizard-back-to-game");
+const wizardWordForm =
+  document.getElementById("wizard-word-form");
+const wizardWordInput =
+  document.getElementById("wizard-word-input");
+const wizardWordError =
+  document.getElementById("wizard-word-error");
+
+const wizardBackToWord =
+  document.getElementById("wizard-back-to-word");
+const wizardWordBadge =
+  document.getElementById("wizard-word-badge");
+const wizardImgSearchForm =
+  document.getElementById("wizard-img-search-form");
+const wizardImgSearchInput =
+  document.getElementById("wizard-img-search-input");
+const wizardImgSearchBtn =
+  document.getElementById("wizard-img-search-btn");
+const wizardImgStatus =
+  document.getElementById("wizard-img-status");
+const wizardImgGrid =
+  document.getElementById("wizard-img-grid");
+const wizardImgUse =
+  document.getElementById("wizard-img-use");
+const wizardImgSkip =
+  document.getElementById("wizard-img-skip");
+
+const wizardBackToImage =
+  document.getElementById("wizard-back-to-image");
+const wizardSummaryPreview =
+  document.getElementById("wizard-summary-preview");
+const wizardCatGrid =
+  document.getElementById("wizard-cat-grid");
+const wizardNewCatBox =
+  document.getElementById("wizard-new-cat-box");
+const wizardNewCatInput =
+  document.getElementById("wizard-new-cat-input");
+const wizardCatError =
+  document.getElementById("wizard-cat-error");
+const wizardSaveWord =
+  document.getElementById("wizard-save-word");
+
+const wizardDoneSummary =
+  document.getElementById("wizard-done-summary");
+const wizardAddAnother =
+  document.getElementById("wizard-add-another");
+const wizardBackToGames =
+  document.getElementById("wizard-back-to-games");
+
+const wizardState = {
+  word: "",
+  imageData: null,
+  category: null,
+  creatingNewCat: false,
+  lastSearchedQuery: "",
+  searchToken: 0
+};
+
+
+function setWizardError(el, message) {
+  if (!el) {
+    return;
+  }
+  if (!message) {
+    el.textContent = "";
+    el.hidden = true;
+    return;
+  }
+  el.textContent = message;
+  el.hidden = false;
+}
+
+
+function resetWizardState() {
+  wizardState.word = "";
+  wizardState.imageData = null;
+  wizardState.category = null;
+  wizardState.creatingNewCat = false;
+  wizardState.lastSearchedQuery = "";
+  wizardState.searchToken++;
+
+  wizardWordInput.value = "";
+  wizardImgSearchInput.value = "";
+  wizardImgGrid.innerHTML = "";
+  wizardImgStatus.textContent = "";
+  wizardNewCatInput.value = "";
+  wizardNewCatBox.hidden = true;
+  setWizardError(wizardWordError, "");
+  setWizardError(wizardCatError, "");
+}
+
+
+function openWizardStepWord(shouldReset = false) {
+  if (shouldReset) {
+    resetWizardState();
+  }
+  setWizardError(wizardWordError, "");
+  showScreen("add-imp-word");
+  setTimeout(() => wizardWordInput.focus(), 180);
+}
+
+
+function updateWizardImageButtons() {
+  const hasImage = Boolean(wizardState.imageData?.image);
+  wizardImgUse.hidden = !hasImage;
+  wizardImgSkip.className = hasImage
+    ? "btn btn-ghost btn-block"
+    : "btn btn-primary btn-block";
+  wizardImgSkip.textContent = hasImage
+    ? "Mejor continuar sin imagen"
+    : "Continuar sin imagen →";
+}
+
+
+function createWizardImageCard(result, altText) {
+  const card = document.createElement("button");
+  card.type = "button";
+  const isSelected = wizardState.imageData?.image === result.image;
+  card.className = isSelected
+    ? "image-result-card is-selected"
+    : "image-result-card";
+
+  const img = document.createElement("img");
+  img.src = result.image;
+  img.alt = altText;
+  img.loading = "lazy";
+
+  const meta = document.createElement("span");
+  meta.className = "image-result-meta";
+  meta.textContent = result.sourceLabel || "Wikimedia";
+
+  card.append(img, meta);
+
+  card.addEventListener("click", () => {
+    const alreadySelected =
+      wizardState.imageData?.image === result.image;
+
+    wizardState.imageData = alreadySelected
+      ? null
+      : {
+          image: result.image,
+          credit: result.credit || null
+        };
+
+    const cards = wizardImgGrid.querySelectorAll(".image-result-card");
+    cards.forEach(c => c.classList.remove("is-selected"));
+    if (!alreadySelected) {
+      card.classList.add("is-selected");
+    }
+
+    updateWizardImageButtons();
+  });
+
+  return card;
+}
+
+
+async function runWizardImageSearch(query) {
+  const clean = query.trim();
+  const token = ++wizardState.searchToken;
+
+  if (!clean) {
+    wizardImgStatus.textContent =
+      "Escribí un término para buscar o continuá sin imagen.";
+    wizardImgGrid.innerHTML = "";
+    return;
+  }
+
+  wizardState.lastSearchedQuery = clean;
+  wizardImgSearchBtn.disabled = true;
+  wizardImgStatus.textContent =
+    "Buscando en Wikipedia y Wikimedia Commons...";
+  wizardImgGrid.innerHTML = "";
+
+  try {
+    const results = await searchWikimediaImages(clean);
+
+    if (token !== wizardState.searchToken) {
+      return;
+    }
+
+    if (results.length === 0) {
+      wizardImgStatus.textContent =
+        `No encontramos fotos para "${clean}". Probá con otra palabra o continuá sin imagen.`;
+      return;
+    }
+
+    wizardImgStatus.textContent =
+      "Tocá la foto que mejor corresponda (opcional):";
+
+    results.forEach(result => {
+      wizardImgGrid.appendChild(
+        createWizardImageCard(result, clean)
+      );
+    });
+  } catch (error) {
+    if (token !== wizardState.searchToken) {
+      return;
+    }
+    console.error("Error buscando imagen en asistente:", error);
+    wizardImgStatus.textContent =
+      "No se pudo conectar con Wikimedia en este momento. Podés continuar sin imagen.";
+  } finally {
+    if (token === wizardState.searchToken) {
+      wizardImgSearchBtn.disabled = false;
+    }
+  }
+}
+
+
+function openWizardStepImage(word) {
+  const cleanWord = word.trim();
+  const wordChanged =
+    cleanWord.toLowerCase() !== wizardState.word.toLowerCase();
+
+  wizardState.word = cleanWord;
+  wizardWordBadge.textContent = `Palabra: ${cleanWord}`;
+
+  if (wordChanged) {
+    wizardState.imageData = null;
+    wizardState.lastSearchedQuery = "";
+    wizardImgGrid.innerHTML = "";
+  }
+
+  wizardImgSearchInput.value = cleanWord;
+  updateWizardImageButtons();
+  showScreen("add-imp-image");
+
+  if (wordChanged || wizardImgGrid.children.length === 0) {
+    runWizardImageSearch(cleanWord);
+  }
+}
+
+
+function renderWizardSummaryPreview() {
+  wizardSummaryPreview.innerHTML = "";
+
+  if (wizardState.imageData?.image) {
+    const thumb = document.createElement("img");
+    thumb.className = "wizard-summary-thumb";
+    thumb.src = wizardState.imageData.image;
+    thumb.alt = wizardState.word;
+    wizardSummaryPreview.appendChild(thumb);
+  }
+
+  const info = document.createElement("div");
+  info.className = "wizard-summary-text";
+
+  const wordEl = document.createElement("strong");
+  wordEl.textContent = wizardState.word;
+
+  const noteEl = document.createElement("span");
+  noteEl.textContent = wizardState.imageData?.image
+    ? "Con imagen seleccionada"
+    : "Sin imagen (solo texto)";
+
+  info.append(wordEl, noteEl);
+  wizardSummaryPreview.appendChild(info);
+}
+
+
+function renderWizardCategories() {
+  const categories = wordBankRepository.getCategories(WORD_BANK);
+  wizardCatGrid.innerHTML = "";
+
+  categories.forEach(cat => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    const isActive =
+      !wizardState.creatingNewCat && wizardState.category === cat;
+    chip.className = isActive
+      ? "category-chip is-active"
+      : "category-chip";
+    chip.textContent = cat;
+
+    chip.addEventListener("click", () => {
+      wizardState.creatingNewCat = false;
+      wizardState.category = cat;
+      wizardNewCatBox.hidden = true;
+      setWizardError(wizardCatError, "");
+      renderWizardCategories();
+    });
+
+    wizardCatGrid.appendChild(chip);
+  });
+
+  const newChip = document.createElement("button");
+  newChip.type = "button";
+  newChip.className = wizardState.creatingNewCat
+    ? "category-chip is-active"
+    : "category-chip";
+  newChip.textContent = "+ Nueva categoría";
+
+  newChip.addEventListener("click", () => {
+    wizardState.creatingNewCat = true;
+    wizardState.category = null;
+    wizardNewCatBox.hidden = false;
+    setWizardError(wizardCatError, "");
+    renderWizardCategories();
+    setTimeout(() => wizardNewCatInput.focus(), 80);
+  });
+
+  wizardCatGrid.appendChild(newChip);
+}
+
+
+function openWizardStepCategory() {
+  setWizardError(wizardCatError, "");
+  renderWizardSummaryPreview();
+  renderWizardCategories();
+  wizardNewCatBox.hidden = !wizardState.creatingNewCat;
+  showScreen("add-imp-category");
+}
+
+
+function saveWizardWord() {
+  setWizardError(wizardCatError, "");
+
+  if (!wizardState.word) {
+    openWizardStepWord(false);
+    return;
+  }
+
+  let targetCategory = wizardState.category;
+
+  if (wizardState.creatingNewCat) {
+    const newCatName = wizardNewCatInput.value.trim();
+
+    if (!newCatName) {
+      setWizardError(
+        wizardCatError,
+        "Escribí el nombre de la nueva categoría."
+      );
+      wizardNewCatInput.focus();
+      return;
+    }
+
+    const existingMatch = wordBankRepository
+      .getCategories(WORD_BANK)
+      .find(c => c.toLowerCase() === newCatName.toLowerCase());
+
+    if (existingMatch) {
+      setWizardError(
+        wizardCatError,
+        `Ya existe la categoría "${existingMatch}". Tocála arriba para usarla.`
+      );
+      return;
+    }
+
+    wordBankRepository.addCategory(WORD_BANK, newCatName, []);
+    targetCategory = newCatName;
+  } else if (!targetCategory || !WORD_BANK[targetCategory]) {
+    setWizardError(
+      wizardCatError,
+      "Elegí una categoría o creá una nueva."
+    );
+    return;
+  }
+
+  const added = wordBankRepository.addWord(
+    WORD_BANK,
+    targetCategory,
+    wizardState.word
+  );
+
+  if (!added) {
+    setWizardError(
+      wizardCatError,
+      `La palabra "${wizardState.word}" ya existe en "${targetCategory}". Elegí otra categoría o regresá para cambiarla.`
+    );
+    return;
+  }
+
+  const hasImage = Boolean(wizardState.imageData?.image);
+  if (hasImage) {
+    const newIdx = WORD_BANK[targetCategory].length - 1;
+    wordBankRepository.setWordImage(
+      WORD_BANK,
+      targetCategory,
+      newIdx,
+      wizardState.imageData
+    );
+  }
+
+  renderCategories();
+  renderCategoryManager(categoryManagerListEl, "banco");
+
+  wizardDoneSummary.textContent =
+    `Se guardó "${wizardState.word}" en la categoría "${targetCategory}" ` +
+    `${hasImage ? "con imagen" : "sin imagen"}.`;
+
+  showScreen("add-imp-done");
+}
+
+
+function returnFromImpostorWizard() {
+  if (typeof openAdminCategories === "function") {
+    openAdminCategories("impostor");
+  } else {
+    showScreen("portada");
+  }
+}
+
+wizardBackToGame.addEventListener("click", returnFromImpostorWizard);
+
+wizardWordInput.addEventListener("input", () => {
+  setWizardError(wizardWordError, "");
+});
+
+wizardWordForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const cleanWord = wizardWordInput.value.trim();
+
+  if (!cleanWord) {
+    setWizardError(
+      wizardWordError,
+      "Escribí la palabra que querés agregar."
+    );
+    wizardWordInput.focus();
+    return;
+  }
+
+  setWizardError(wizardWordError, "");
+  openWizardStepImage(cleanWord);
+});
+
+wizardBackToWord.addEventListener("click", () => {
+  wizardState.searchToken++;
+  showScreen("add-imp-word");
+});
+
+wizardImgSearchForm.addEventListener("submit", event => {
+  event.preventDefault();
+  runWizardImageSearch(wizardImgSearchInput.value);
+});
+
+wizardImgUse.addEventListener("click", () => {
+  openWizardStepCategory();
+});
+
+wizardImgSkip.addEventListener("click", () => {
+  wizardState.imageData = null;
+  openWizardStepCategory();
+});
+
+wizardBackToImage.addEventListener("click", () => {
+  updateWizardImageButtons();
+  showScreen("add-imp-image");
+});
+
+wizardNewCatInput.addEventListener("input", () => {
+  setWizardError(wizardCatError, "");
+});
+
+wizardNewCatInput.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    saveWizardWord();
+  }
+});
+
+wizardSaveWord.addEventListener("click", saveWizardWord);
+
+wizardAddAnother.addEventListener("click", () => {
+  openWizardStepWord(true);
+});
+
+wizardBackToGames.addEventListener("click", returnFromImpostorWizard);
 
 
 /* ==========================================================

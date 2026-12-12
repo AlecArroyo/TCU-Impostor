@@ -1,0 +1,1101 @@
+/* ==========================================================
+   ADMINISTRAR CONTENIDO
+   Flujo simple: Juego → Categoría → Palabras / Preguntas.
+   Usa WORD_BANK / wordBankRepository (script.js) y
+   TRIVIA_BANK / triviaBankRepository (trivia.js).
+   ========================================================== */
+
+const adminEls = {
+  openBtn: document.getElementById("btn-open-admin"),
+  pickImpostor: document.getElementById("admin-pick-impostor"),
+  pickSaberes: document.getElementById("admin-pick-saberes"),
+  impostorCount: document.getElementById("admin-impostor-count"),
+  saberesCount: document.getElementById("admin-saberes-count"),
+
+  backToHome: document.getElementById("admin-back-to-home"),
+  catTitle: document.getElementById("admin-cat-title"),
+  catSubtitle: document.getElementById("admin-cat-subtitle"),
+  catList: document.getElementById("admin-cat-list"),
+  addNew: document.getElementById("admin-add-new"),
+  restore: document.getElementById("admin-restore"),
+
+  viewSwitch: document.getElementById("admin-view-switch"),
+  tabCats: document.getElementById("admin-tab-cats"),
+  tabAll: document.getElementById("admin-tab-all"),
+  allPanel: document.getElementById("admin-all-words-panel"),
+  allSearch: document.getElementById("admin-all-search"),
+  allSearchClear: document.getElementById("admin-all-search-clear"),
+  allStatus: document.getElementById("admin-all-status"),
+  allList: document.getElementById("admin-all-list"),
+  allPager: document.getElementById("admin-all-pager"),
+  allPrev: document.getElementById("admin-all-prev"),
+  allNext: document.getElementById("admin-all-next"),
+  allPageInfo: document.getElementById("admin-all-page-info"),
+
+  backToCats: document.getElementById("admin-back-to-cats"),
+  itemsEyebrow: document.getElementById("admin-items-eyebrow"),
+  itemsTitle: document.getElementById("admin-items-title"),
+  itemsCount: document.getElementById("admin-items-count"),
+  renameCat: document.getElementById("admin-rename-cat"),
+  deleteCat: document.getElementById("admin-delete-cat"),
+  itemSearchBox: document.getElementById("admin-item-search-box"),
+  itemSearch: document.getElementById("admin-item-search"),
+  itemSearchClear: document.getElementById("admin-item-search-clear"),
+  itemStatus: document.getElementById("admin-item-status"),
+  itemList: document.getElementById("admin-item-list"),
+  itemPager: document.getElementById("admin-item-pager"),
+  itemPrev: document.getElementById("admin-item-prev"),
+  itemNext: document.getElementById("admin-item-next"),
+  itemPageInfo: document.getElementById("admin-item-page-info"),
+
+  dialog: document.getElementById("admin-dialog"),
+  dialogEyebrow: document.getElementById("admin-dialog-eyebrow"),
+  dialogTitle: document.getElementById("admin-dialog-title"),
+  dialogBody: document.getElementById("admin-dialog-body"),
+  dialogError: document.getElementById("admin-dialog-error"),
+  dialogConfirm: document.getElementById("admin-dialog-confirm"),
+  dialogCancel: document.getElementById("admin-dialog-cancel"),
+
+  toast: document.getElementById("admin-toast"),
+  toastText: document.getElementById("admin-toast-text"),
+  toastUndo: document.getElementById("admin-toast-undo")
+};
+
+const ADMIN_WORDS_PAGE_SIZE = 10;
+const ADMIN_QUESTIONS_PAGE_SIZE = 6;
+
+const adminState = {
+  game: "impostor", // "impostor" | "saberes"
+  wordView: "all", // "all" | "categories"
+  allQuery: "",
+  allPage: 1,
+  category: null,
+  itemQuery: "",
+  itemPage: 1,
+  dialogAction: null,
+  undoAction: null,
+  toastTimer: null
+};
+
+
+/* ---------- utilidades ---------- */
+
+function plural(n, singular, pluralWord) {
+  return `${n} ${n === 1 ? singular : pluralWord}`;
+}
+
+function sameText(a, b) {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+function normalizeSearch(str) {
+  return (str || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
+function updatePagerUI({ total, page, pageSize, pagerEl, prevBtn, nextBtn, infoEl, statusEl, query, singular, pluralWord }) {
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const start = (safePage - 1) * pageSize;
+  const end = Math.min(start + pageSize, total);
+
+  if (total === 0) {
+    pagerEl.hidden = true;
+    statusEl.hidden = true;
+    return { start: 0, end: 0, page: 1 };
+  }
+
+  if (query) {
+    statusEl.textContent = `${plural(total, "resultado", "resultados")}${totalPages > 1 ? ` · mostrando ${start + 1}–${end}` : ""}`;
+    statusEl.hidden = false;
+  } else if (totalPages > 1) {
+    statusEl.textContent = `Mostrando ${start + 1}–${end} de ${plural(total, singular, pluralWord)}`;
+    statusEl.hidden = false;
+  } else {
+    statusEl.hidden = true;
+  }
+
+  pagerEl.hidden = totalPages <= 1;
+  infoEl.textContent = `Página ${safePage} de ${totalPages}`;
+  prevBtn.disabled = safePage <= 1;
+  nextBtn.disabled = safePage >= totalPages;
+
+  return { start, end, page: safePage };
+}
+
+function getWordCategories() {
+  return Object.keys(WORD_BANK);
+}
+
+function getQuestionCategories() {
+  return [...new Set(TRIVIA_BANK.map(q => q.category))];
+}
+
+function getQuestionsIn(category) {
+  return TRIVIA_BANK.filter(q => q.category === category);
+}
+
+/* Reemplaza el contenido de WORD_BANK manteniendo la misma referencia. */
+function replaceWordBank(entries) {
+  Object.keys(WORD_BANK).forEach(key => delete WORD_BANK[key]);
+  entries.forEach(([key, words]) => { WORD_BANK[key] = words; });
+  wordBankRepository.save(WORD_BANK);
+}
+
+function refreshWordViews() {
+  if (typeof renderCategories === "function") {
+    renderCategories();
+  }
+}
+
+function refreshTriviaViews() {
+  if (typeof ensureValidHostSelection === "function") {
+    ensureValidHostSelection();
+  }
+  if (typeof renderTriviaPlayCategories === "function") {
+    renderTriviaPlayCategories();
+  }
+}
+
+function resetTriviaFilters(category) {
+  ["hostCategory", "manageFilter", "playCategory"].forEach(key => {
+    if (!category || triviaState[key] === category) {
+      triviaState[key] = "Todas";
+    }
+  });
+}
+
+
+/* ---------- aviso con Deshacer ---------- */
+
+function showAdminToast(message, undoFn) {
+  clearTimeout(adminState.toastTimer);
+  adminState.undoAction = undoFn || null;
+  adminEls.toastText.textContent = message;
+  adminEls.toastUndo.hidden = !undoFn;
+  adminEls.toast.hidden = false;
+
+  adminState.toastTimer = setTimeout(hideAdminToast, 7000);
+}
+
+function hideAdminToast() {
+  clearTimeout(adminState.toastTimer);
+  adminEls.toast.hidden = true;
+  adminState.undoAction = null;
+}
+
+adminEls.toastUndo.addEventListener("click", () => {
+  const undo = adminState.undoAction;
+  hideAdminToast();
+  if (undo) {
+    undo();
+    showAdminToast("Listo, se recuperó.");
+  }
+});
+
+
+/* ---------- diálogo reutilizable ---------- */
+
+function openAdminDialog({ eyebrow, title, body, confirmText, danger, onConfirm }) {
+  adminEls.dialogEyebrow.textContent = eyebrow || "";
+  adminEls.dialogTitle.textContent = title;
+  adminEls.dialogBody.innerHTML = "";
+  if (body) {
+    adminEls.dialogBody.appendChild(body);
+  }
+  adminEls.dialogError.hidden = true;
+  adminEls.dialogConfirm.textContent = confirmText || "Guardar";
+  adminEls.dialogConfirm.className = danger
+    ? "btn btn-block admin-btn-danger-solid"
+    : "btn btn-primary btn-block";
+  adminState.dialogAction = onConfirm;
+
+  adminEls.dialog.showModal();
+
+  const firstInput = adminEls.dialogBody.querySelector("input, textarea");
+  if (firstInput) {
+    setTimeout(() => {
+      firstInput.focus();
+      if (firstInput.select) {
+        firstInput.select();
+      }
+    }, 60);
+  }
+}
+
+function closeAdminDialog() {
+  adminState.dialogAction = null;
+  if (adminEls.dialog.open) {
+    adminEls.dialog.close();
+  }
+}
+
+adminEls.dialogConfirm.addEventListener("click", () => {
+  if (!adminState.dialogAction) {
+    closeAdminDialog();
+    return;
+  }
+  const error = adminState.dialogAction();
+  if (typeof error === "string" && error) {
+    adminEls.dialogError.textContent = error;
+    adminEls.dialogError.hidden = false;
+    return;
+  }
+  closeAdminDialog();
+});
+
+adminEls.dialogCancel.addEventListener("click", closeAdminDialog);
+
+adminEls.dialog.addEventListener("click", event => {
+  if (event.target === adminEls.dialog) {
+    closeAdminDialog();
+  }
+});
+
+adminEls.dialog.addEventListener("keydown", event => {
+  if (event.key === "Enter" && event.target.tagName === "INPUT") {
+    event.preventDefault();
+    adminEls.dialogConfirm.click();
+  }
+});
+
+function makeField(labelText, value, { multiline = false, maxLength = 140, placeholder = "" } = {}) {
+  const wrap = document.createElement("div");
+  wrap.className = "form-field";
+
+  const id = `admin-field-${Math.random().toString(36).slice(2, 8)}`;
+
+  const label = document.createElement("label");
+  label.htmlFor = id;
+  label.textContent = labelText;
+
+  const input = document.createElement(multiline ? "textarea" : "input");
+  input.id = id;
+  if (!multiline) {
+    input.type = "text";
+    input.autocomplete = "off";
+  } else {
+    input.rows = 3;
+  }
+  input.maxLength = maxLength;
+  input.placeholder = placeholder;
+  input.value = value || "";
+
+  wrap.append(label, input);
+  return { wrap, input };
+}
+
+function makeMessage(html) {
+  const p = document.createElement("p");
+  p.className = "admin-dialog-message";
+  p.innerHTML = html;
+  return p;
+}
+
+
+/* ==========================================================
+   PANTALLA 1 · ELEGIR JUEGO
+   ========================================================== */
+
+function openAdmin() {
+  hideAdminToast();
+  const wordCats = getWordCategories();
+  const wordTotal = wordCats.reduce((sum, c) => sum + WORD_BANK[c].length, 0);
+  const qCats = getQuestionCategories();
+
+  adminEls.impostorCount.textContent =
+    `${plural(wordTotal, "palabra", "palabras")} en ${plural(wordCats.length, "categoría", "categorías")}`;
+  adminEls.saberesCount.textContent =
+    `${plural(TRIVIA_BANK.length, "pregunta", "preguntas")} en ${plural(qCats.length, "categoría", "categorías")}`;
+
+  showScreen("admin-home");
+}
+
+adminEls.openBtn.addEventListener("click", openAdmin);
+
+adminEls.pickImpostor.addEventListener("click", () => openAdminCategories("impostor"));
+adminEls.pickSaberes.addEventListener("click", () => openAdminCategories("saberes"));
+
+
+/* ==========================================================
+   PANTALLA 2 · CATEGORÍAS
+   ========================================================== */
+
+function openAdminCategories(game) {
+  if (game && game !== adminState.game) {
+    adminState.game = game;
+    adminState.wordView = "all";
+    adminState.allQuery = "";
+    adminState.allPage = 1;
+    adminEls.allSearch.value = "";
+    adminEls.allSearchClear.hidden = true;
+  } else if (game) {
+    adminState.game = game;
+  }
+  renderAdminCategories();
+  showScreen("admin-categories");
+}
+
+function renderAdminCategories() {
+  const isWords = adminState.game === "impostor";
+  const showAllWords = isWords && adminState.wordView === "all";
+
+  adminEls.catTitle.textContent = isWords
+    ? "Palabras de TCU Impostor"
+    : "Preguntas de Saberes del Golfo";
+  adminEls.catSubtitle.textContent = showAllWords
+    ? "Buscá cualquier palabra para corregirla o borrarla."
+    : "Tocá una categoría para ver, corregir o borrar lo que tiene adentro.";
+  adminEls.addNew.textContent = isWords
+    ? "+ Agregar palabra nueva"
+    : "+ Agregar pregunta nueva";
+
+  adminEls.viewSwitch.hidden = !isWords;
+  adminEls.tabCats.classList.toggle("is-active", !showAllWords);
+  adminEls.tabCats.setAttribute("aria-selected", String(!showAllWords));
+  adminEls.tabAll.classList.toggle("is-active", showAllWords);
+  adminEls.tabAll.setAttribute("aria-selected", String(showAllWords));
+
+  adminEls.catList.hidden = showAllWords;
+  adminEls.allPanel.hidden = !showAllWords;
+
+  if (showAllWords) {
+    renderAllWordsList();
+    return;
+  }
+
+  const categories = isWords ? getWordCategories() : getQuestionCategories();
+  adminEls.catList.innerHTML = "";
+
+  if (categories.length === 0) {
+    adminEls.catList.innerHTML = `
+      <div class="empty-words">
+        <strong>No hay categorías todavía</strong>
+        Tocá el botón de arriba para agregar contenido nuevo.
+      </div>
+    `;
+    return;
+  }
+
+  categories.forEach(cat => {
+    const count = isWords ? WORD_BANK[cat].length : getQuestionsIn(cat).length;
+
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "admin-row";
+
+    const text = document.createElement("span");
+    text.className = "admin-row-text";
+
+    const name = document.createElement("strong");
+    name.textContent = cat;
+
+    const meta = document.createElement("span");
+    meta.textContent = isWords
+      ? plural(count, "palabra", "palabras")
+      : plural(count, "pregunta", "preguntas");
+
+    text.append(name, meta);
+
+    const arrow = document.createElement("span");
+    arrow.className = "admin-row-arrow";
+    arrow.setAttribute("aria-hidden", "true");
+    arrow.textContent = "›";
+
+    row.append(text, arrow);
+    row.addEventListener("click", () => openAdminItems(cat));
+
+    adminEls.catList.appendChild(row);
+  });
+}
+
+function renderAllWordsList() {
+  const allEntries = [];
+  getWordCategories().forEach(cat => {
+    WORD_BANK[cat].forEach((raw, index) => {
+      allEntries.push({ cat, index, entry: normalizeWordEntry(raw) });
+    });
+  });
+
+  allEntries.sort((a, b) =>
+    a.entry.word.localeCompare(b.entry.word, "es", { sensitivity: "base" })
+  );
+
+  const q = normalizeSearch(adminState.allQuery);
+  const filtered = q
+    ? allEntries.filter(
+        item =>
+          normalizeSearch(item.entry.word).includes(q) ||
+          normalizeSearch(item.cat).includes(q)
+      )
+    : allEntries;
+
+  const { start, end, page } = updatePagerUI({
+    total: filtered.length,
+    page: adminState.allPage,
+    pageSize: ADMIN_WORDS_PAGE_SIZE,
+    pagerEl: adminEls.allPager,
+    prevBtn: adminEls.allPrev,
+    nextBtn: adminEls.allNext,
+    infoEl: adminEls.allPageInfo,
+    statusEl: adminEls.allStatus,
+    query: q,
+    singular: "palabra",
+    pluralWord: "palabras"
+  });
+  adminState.allPage = page;
+
+  adminEls.allList.innerHTML = "";
+
+  if (filtered.length === 0) {
+    adminEls.allList.innerHTML = q
+      ? `<div class="empty-words"><strong>Sin resultados</strong>No encontramos palabras con "${escapeHTML(adminState.allQuery.trim())}".</div>`
+      : `<div class="empty-words"><strong>No hay palabras todavía</strong>Tocá el botón de arriba para agregar la primera.</div>`;
+    return;
+  }
+
+  filtered.slice(start, end).forEach(item => {
+    adminEls.allList.appendChild(
+      buildWordItemElement(item.cat, item.index, item.entry, true, renderAllWordsList)
+    );
+  });
+}
+
+adminEls.tabCats.addEventListener("click", () => {
+  adminState.wordView = "categories";
+  renderAdminCategories();
+});
+
+adminEls.tabAll.addEventListener("click", () => {
+  adminState.wordView = "all";
+  adminState.allPage = 1;
+  renderAdminCategories();
+});
+
+adminEls.allSearch.addEventListener("input", () => {
+  adminState.allQuery = adminEls.allSearch.value;
+  adminState.allPage = 1;
+  adminEls.allSearchClear.hidden = !adminState.allQuery;
+  renderAllWordsList();
+});
+
+adminEls.allSearchClear.addEventListener("click", () => {
+  adminState.allQuery = "";
+  adminState.allPage = 1;
+  adminEls.allSearch.value = "";
+  adminEls.allSearchClear.hidden = true;
+  renderAllWordsList();
+  adminEls.allSearch.focus();
+});
+
+adminEls.allPrev.addEventListener("click", () => {
+  if (adminState.allPage > 1) {
+    adminState.allPage--;
+    renderAllWordsList();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+});
+
+adminEls.allNext.addEventListener("click", () => {
+  adminState.allPage++;
+  renderAllWordsList();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+adminEls.backToHome.addEventListener("click", openAdmin);
+
+adminEls.addNew.addEventListener("click", () => {
+  if (adminState.game === "impostor") {
+    if (typeof openWizardStepWord === "function") {
+      openWizardStepWord(true);
+    }
+  } else if (typeof openSaberesWizard === "function") {
+    openSaberesWizard();
+  }
+});
+
+adminEls.restore.addEventListener("click", () => {
+  const isWords = adminState.game === "impostor";
+  const what = isWords ? "las palabras" : "las preguntas";
+
+  openAdminDialog({
+    eyebrow: "Cuidado",
+    title: "¿Volver al contenido original?",
+    body: makeMessage(
+      `Se borrarán ${what} que ustedes agregaron o cambiaron y quedarán solo las que traía el juego. <strong>Esto no se puede deshacer.</strong>`
+    ),
+    confirmText: "Sí, volver al original",
+    danger: true,
+    onConfirm: () => {
+      if (isWords) {
+        replaceWordBank(Object.entries(structuredClone(DEFAULT_WORD_BANK)));
+        state.category = null;
+        refreshWordViews();
+      } else {
+        TRIVIA_BANK = triviaBankRepository.resetDefaults();
+        triviaState.hostActiveId = TRIVIA_BANK[0]?.id || null;
+        triviaState.hostAskedIds.clear();
+        resetTriviaFilters(null);
+        refreshTriviaViews();
+      }
+      renderAdminCategories();
+      showAdminToast("Se restauró el contenido original.");
+    }
+  });
+});
+
+
+/* ==========================================================
+   PANTALLA 3 · CONTENIDO DE UNA CATEGORÍA
+   ========================================================== */
+
+function openAdminItems(category) {
+  adminState.category = category;
+  adminState.itemQuery = "";
+  adminState.itemPage = 1;
+  adminEls.itemSearch.value = "";
+  adminEls.itemSearchClear.hidden = true;
+  renderAdminItems();
+  showScreen("admin-items");
+}
+
+function buildWordItemElement(cat, index, entry, showCategory, onChanged) {
+  const item = document.createElement("div");
+  item.className = "admin-item";
+
+  const main = document.createElement("div");
+  main.className = "admin-item-main";
+
+  if (entry.image) {
+    const img = document.createElement("img");
+    img.className = "admin-item-thumb";
+    img.src = entry.image;
+    img.alt = "";
+    img.loading = "lazy";
+    main.appendChild(img);
+  }
+
+  if (showCategory) {
+    const info = document.createElement("div");
+    info.className = "admin-item-word-info";
+
+    const text = document.createElement("strong");
+    text.className = "admin-item-title";
+    text.textContent = entry.word;
+
+    const tag = document.createElement("span");
+    tag.className = "admin-item-cat-tag";
+    tag.textContent = cat;
+
+    info.append(text, tag);
+    main.appendChild(info);
+  } else {
+    const text = document.createElement("strong");
+    text.className = "admin-item-title";
+    text.textContent = entry.word;
+    main.appendChild(text);
+  }
+
+  item.append(
+    main,
+    makeItemActions(
+      () => editWord(cat, index, onChanged),
+      () => deleteWord(cat, index, onChanged)
+    )
+  );
+  return item;
+}
+
+function makeItemActions(onEdit, onDelete) {
+  const actions = document.createElement("div");
+  actions.className = "admin-item-actions";
+
+  const editBtn = document.createElement("button");
+  editBtn.type = "button";
+  editBtn.className = "admin-item-btn";
+  editBtn.textContent = "Editar";
+  editBtn.addEventListener("click", onEdit);
+
+  const delBtn = document.createElement("button");
+  delBtn.type = "button";
+  delBtn.className = "admin-item-btn is-danger";
+  delBtn.textContent = "Borrar";
+  delBtn.addEventListener("click", onDelete);
+
+  actions.append(editBtn, delBtn);
+  return actions;
+}
+
+function renderAdminItems() {
+  const cat = adminState.category;
+  const isWords = adminState.game === "impostor";
+
+  const exists = isWords
+    ? Boolean(WORD_BANK[cat])
+    : getQuestionsIn(cat).length > 0;
+
+  if (!exists) {
+    openAdminCategories();
+    return;
+  }
+
+  adminEls.itemsEyebrow.textContent = isWords
+    ? "Categoría · TCU Impostor"
+    : "Categoría · Saberes del Golfo";
+  adminEls.itemsTitle.textContent = cat;
+  adminEls.itemSearch.placeholder = isWords
+    ? "Buscar palabra en esta categoría..."
+    : "Buscar pregunta o respuesta...";
+  adminEls.itemList.innerHTML = "";
+
+  const q = normalizeSearch(adminState.itemQuery);
+
+  if (isWords) {
+    const words = WORD_BANK[cat];
+    adminEls.itemsCount.textContent = plural(words.length, "palabra", "palabras");
+    adminEls.itemSearchBox.hidden = words.length === 0;
+
+    if (words.length === 0) {
+      adminEls.itemStatus.hidden = true;
+      adminEls.itemPager.hidden = true;
+      adminEls.itemList.innerHTML = `
+        <div class="empty-words">
+          <strong>Esta categoría está vacía</strong>
+          Podés borrarla o volver a Categorías para agregar palabras nuevas.
+        </div>
+      `;
+      return;
+    }
+
+    const mapped = words.map((raw, index) => ({ index, entry: normalizeWordEntry(raw) }));
+    const filtered = q
+      ? mapped.filter(item => normalizeSearch(item.entry.word).includes(q))
+      : mapped;
+
+    const { start, end, page } = updatePagerUI({
+      total: filtered.length,
+      page: adminState.itemPage,
+      pageSize: ADMIN_WORDS_PAGE_SIZE,
+      pagerEl: adminEls.itemPager,
+      prevBtn: adminEls.itemPrev,
+      nextBtn: adminEls.itemNext,
+      infoEl: adminEls.itemPageInfo,
+      statusEl: adminEls.itemStatus,
+      query: q,
+      singular: "palabra",
+      pluralWord: "palabras"
+    });
+    adminState.itemPage = page;
+
+    if (filtered.length === 0) {
+      adminEls.itemList.innerHTML = `
+        <div class="empty-words">
+          <strong>Sin resultados</strong>
+          No encontramos palabras con "${escapeHTML(adminState.itemQuery.trim())}" en esta categoría.
+        </div>
+      `;
+      return;
+    }
+
+    filtered.slice(start, end).forEach(item => {
+      adminEls.itemList.appendChild(
+        buildWordItemElement(cat, item.index, item.entry, false, renderAdminItems)
+      );
+    });
+  } else {
+    const questions = getQuestionsIn(cat);
+    adminEls.itemsCount.textContent = plural(questions.length, "pregunta", "preguntas");
+    adminEls.itemSearchBox.hidden = questions.length === 0;
+
+    const filtered = q
+      ? questions.filter(
+          item =>
+            normalizeSearch(item.question).includes(q) ||
+            normalizeSearch(item.options[item.correct]).includes(q) ||
+            normalizeSearch(item.note).includes(q)
+        )
+      : questions;
+
+    const { start, end, page } = updatePagerUI({
+      total: filtered.length,
+      page: adminState.itemPage,
+      pageSize: ADMIN_QUESTIONS_PAGE_SIZE,
+      pagerEl: adminEls.itemPager,
+      prevBtn: adminEls.itemPrev,
+      nextBtn: adminEls.itemNext,
+      infoEl: adminEls.itemPageInfo,
+      statusEl: adminEls.itemStatus,
+      query: q,
+      singular: "pregunta",
+      pluralWord: "preguntas"
+    });
+    adminState.itemPage = page;
+
+    if (filtered.length === 0) {
+      adminEls.itemList.innerHTML = `
+        <div class="empty-words">
+          <strong>Sin resultados</strong>
+          No encontramos preguntas con "${escapeHTML(adminState.itemQuery.trim())}" en esta categoría.
+        </div>
+      `;
+      return;
+    }
+
+    filtered.slice(start, end).forEach(qItem => {
+      const item = document.createElement("div");
+      item.className = "admin-item admin-item--question";
+
+      const main = document.createElement("div");
+      main.className = "admin-item-main admin-item-main--stack";
+
+      const title = document.createElement("strong");
+      title.className = "admin-item-title";
+      title.textContent = qItem.question;
+
+      const answer = document.createElement("span");
+      answer.className = "admin-item-sub";
+      answer.textContent = `Respuesta: ${qItem.options[qItem.correct]}`;
+
+      const isPlayable = Array.isArray(qItem.options) && qItem.options.length >= 4;
+      const mode = document.createElement("span");
+      mode.className = isPlayable ? "manage-q-mode" : "manage-q-mode is-host-only";
+      mode.textContent = isPlayable ? "Host y Jugar" : "Solo Host";
+
+      main.append(title, answer, mode);
+
+      item.append(
+        main,
+        makeItemActions(
+          () => editQuestion(qItem.id),
+          () => deleteQuestion(qItem.id)
+        )
+      );
+      adminEls.itemList.appendChild(item);
+    });
+  }
+}
+
+adminEls.itemSearch.addEventListener("input", () => {
+  adminState.itemQuery = adminEls.itemSearch.value;
+  adminState.itemPage = 1;
+  adminEls.itemSearchClear.hidden = !adminState.itemQuery;
+  renderAdminItems();
+});
+
+adminEls.itemSearchClear.addEventListener("click", () => {
+  adminState.itemQuery = "";
+  adminState.itemPage = 1;
+  adminEls.itemSearch.value = "";
+  adminEls.itemSearchClear.hidden = true;
+  renderAdminItems();
+  adminEls.itemSearch.focus();
+});
+
+adminEls.itemPrev.addEventListener("click", () => {
+  if (adminState.itemPage > 1) {
+    adminState.itemPage--;
+    renderAdminItems();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+});
+
+adminEls.itemNext.addEventListener("click", () => {
+  adminState.itemPage++;
+  renderAdminItems();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+adminEls.backToCats.addEventListener("click", () => openAdminCategories());
+
+
+/* ---------- palabras ---------- */
+
+function editWord(cat, index, onChanged) {
+  const refresh = onChanged || renderAdminItems;
+  const entry = normalizeWordEntry(WORD_BANK[cat][index]);
+  const body = document.createElement("div");
+  body.className = "admin-dialog-fields";
+
+  const { wrap, input } = makeField("Palabra", entry.word, { maxLength: 40 });
+  body.appendChild(wrap);
+
+  let removeImage = false;
+
+  if (entry.image) {
+    const imgBox = document.createElement("div");
+    imgBox.className = "admin-image-box";
+
+    const img = document.createElement("img");
+    img.src = entry.image;
+    img.alt = "";
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "btn btn-ghost btn-sm";
+    toggle.textContent = "Quitar foto";
+
+    toggle.addEventListener("click", () => {
+      removeImage = !removeImage;
+      imgBox.classList.toggle("is-removed", removeImage);
+      toggle.textContent = removeImage ? "Mantener foto" : "Quitar foto";
+    });
+
+    imgBox.append(img, toggle);
+    body.appendChild(imgBox);
+  }
+
+  openAdminDialog({
+    eyebrow: cat,
+    title: "Editar palabra",
+    body,
+    confirmText: "Guardar cambios",
+    onConfirm: () => {
+      const newWord = input.value.trim();
+      if (!newWord) {
+        return "La palabra no puede quedar vacía.";
+      }
+      const duplicate = WORD_BANK[cat].some(
+        (w, i) => i !== index && sameText(normalizeWordEntry(w).word, newWord)
+      );
+      if (duplicate) {
+        return `"${newWord}" ya está en esta categoría.`;
+      }
+
+      WORD_BANK[cat][index] =
+        entry.image && !removeImage
+          ? { word: newWord, image: entry.image, credit: entry.credit || null }
+          : newWord;
+
+      wordBankRepository.save(WORD_BANK);
+      refreshWordViews();
+      refresh();
+      showAdminToast("Cambios guardados.");
+    }
+  });
+}
+
+function deleteWord(cat, index, onChanged) {
+  const refresh = onChanged || renderAdminItems;
+  const raw = WORD_BANK[cat][index];
+  const word = normalizeWordEntry(raw).word;
+
+  wordBankRepository.deleteWord(WORD_BANK, cat, index);
+  refreshWordViews();
+  refresh();
+
+  showAdminToast(`Se borró "${word}".`, () => {
+    if (!WORD_BANK[cat]) {
+      return;
+    }
+    WORD_BANK[cat].splice(index, 0, raw);
+    wordBankRepository.save(WORD_BANK);
+    refreshWordViews();
+    if (adminState.wordView === "all" && !adminEls.allPanel.hidden) {
+      renderAllWordsList();
+    } else if (adminState.category === cat) {
+      renderAdminItems();
+    }
+  });
+}
+
+
+/* ---------- preguntas ---------- */
+
+function editQuestion(id) {
+  const q = TRIVIA_BANK.find(item => item.id === id);
+  if (!q) {
+    return;
+  }
+
+  const body = document.createElement("div");
+  body.className = "admin-dialog-fields";
+
+  const qField = makeField("Pregunta", q.question, { multiline: true, maxLength: 200 });
+  const aField = makeField("Respuesta correcta", q.options[q.correct], { maxLength: 140 });
+  const nField = makeField("Dato cultural (opcional)", q.note, { multiline: true, maxLength: 240 });
+
+  body.append(qField.wrap, aField.wrap, nField.wrap);
+
+  openAdminDialog({
+    eyebrow: q.category,
+    title: "Editar pregunta",
+    body,
+    confirmText: "Guardar cambios",
+    onConfirm: () => {
+      const questionText = qField.input.value.trim();
+      const answerText = aField.input.value.trim();
+      if (!questionText) {
+        return "La pregunta no puede quedar vacía.";
+      }
+      if (!answerText) {
+        return "La respuesta no puede quedar vacía.";
+      }
+      const clash = q.options.some(
+        (opt, i) => i !== q.correct && sameText(opt, answerText)
+      );
+      if (clash) {
+        return "La respuesta es igual a una de las opciones incorrectas.";
+      }
+
+      q.question = questionText;
+      q.options[q.correct] = answerText;
+      q.note = nField.input.value.trim() || "Pregunta agregada para esta actividad del TC-782.";
+
+      triviaBankRepository.save(TRIVIA_BANK);
+      refreshTriviaViews();
+      renderAdminItems();
+      showAdminToast("Cambios guardados.");
+    }
+  });
+}
+
+function deleteQuestion(id) {
+  const index = TRIVIA_BANK.findIndex(item => item.id === id);
+  if (index === -1) {
+    return;
+  }
+  const removed = TRIVIA_BANK[index];
+  const cat = removed.category;
+
+  triviaBankRepository.deleteQuestion(TRIVIA_BANK, id);
+  refreshTriviaViews();
+  renderAdminItems();
+
+  showAdminToast("Se borró la pregunta.", () => {
+    TRIVIA_BANK.splice(Math.min(index, TRIVIA_BANK.length), 0, removed);
+    triviaBankRepository.save(TRIVIA_BANK);
+    refreshTriviaViews();
+    if (adminState.category === cat) {
+      openAdminItems(cat);
+    }
+  });
+}
+
+
+/* ---------- categoría: cambiar nombre ---------- */
+
+adminEls.renameCat.addEventListener("click", () => {
+  const oldName = adminState.category;
+  const isWords = adminState.game === "impostor";
+
+  const body = document.createElement("div");
+  body.className = "admin-dialog-fields";
+  const { wrap, input } = makeField("Nuevo nombre", oldName, { maxLength: 40 });
+  body.appendChild(wrap);
+
+  openAdminDialog({
+    eyebrow: "Categoría",
+    title: "Cambiar nombre",
+    body,
+    confirmText: "Guardar nombre",
+    onConfirm: () => {
+      const newName = input.value.trim();
+      if (!newName) {
+        return "El nombre no puede quedar vacío.";
+      }
+      if (newName === oldName) {
+        return null;
+      }
+
+      const others = (isWords ? getWordCategories() : getQuestionCategories())
+        .filter(c => c !== oldName);
+      if (others.some(c => sameText(c, newName))) {
+        return "Ya existe otra categoría con ese nombre.";
+      }
+
+      if (isWords) {
+        replaceWordBank(
+          Object.entries(WORD_BANK).map(([key, words]) =>
+            [key === oldName ? newName : key, words]
+          )
+        );
+        if (state.category === oldName) {
+          state.category = newName;
+        }
+        refreshWordViews();
+      } else {
+        TRIVIA_BANK.forEach(q => {
+          if (q.category === oldName) {
+            q.category = newName;
+          }
+        });
+        triviaBankRepository.save(TRIVIA_BANK);
+        resetTriviaFilters(oldName);
+        refreshTriviaViews();
+      }
+
+      adminState.category = newName;
+      renderAdminItems();
+      showAdminToast("Nombre actualizado.");
+    }
+  });
+});
+
+
+/* ---------- categoría: borrar ---------- */
+
+adminEls.deleteCat.addEventListener("click", () => {
+  const cat = adminState.category;
+  const isWords = adminState.game === "impostor";
+  const count = isWords ? WORD_BANK[cat].length : getQuestionsIn(cat).length;
+  const contentText = isWords
+    ? plural(count, "palabra", "palabras")
+    : plural(count, "pregunta", "preguntas");
+
+  openAdminDialog({
+    eyebrow: "Borrar categoría",
+    title: `¿Borrar "${cat}"?`,
+    body: makeMessage(
+      count > 0
+        ? `También se borrarán sus <strong>${contentText}</strong>.`
+        : "La categoría está vacía."
+    ),
+    confirmText: "Sí, borrar",
+    danger: true,
+    onConfirm: () => {
+      let undo;
+
+      if (isWords) {
+        const snapshot = Object.entries(WORD_BANK);
+        wordBankRepository.deleteCategory(WORD_BANK, cat);
+        if (state.category === cat) {
+          state.category = null;
+        }
+        refreshWordViews();
+        undo = () => {
+          replaceWordBank(snapshot);
+          refreshWordViews();
+          renderAdminCategories();
+        };
+      } else {
+        const snapshot = TRIVIA_BANK.slice();
+        TRIVIA_BANK = TRIVIA_BANK.filter(q => q.category !== cat);
+        triviaBankRepository.save(TRIVIA_BANK);
+        resetTriviaFilters(cat);
+        refreshTriviaViews();
+        undo = () => {
+          TRIVIA_BANK = snapshot;
+          triviaBankRepository.save(TRIVIA_BANK);
+          refreshTriviaViews();
+          renderAdminCategories();
+        };
+      }
+
+      adminState.category = null;
+      openAdminCategories();
+      showAdminToast(`Se borró la categoría "${cat}".`, undo);
+    }
+  });
+});
+
+
+/* Ocultar el aviso al salir del administrador */
+document.addEventListener("click", event => {
+  const btn = event.target.closest('[data-action="volver-portada"]');
+  if (btn) {
+    hideAdminToast();
+  }
+});
