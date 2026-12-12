@@ -813,47 +813,6 @@ adminEls.backToCats.addEventListener("click", () => openAdminCategories());
 
 /* ---------- palabras ---------- */
 
-/* ---------- compresión de foto local (cabe en Google Sheets y localStorage) ---------- */
-
-const MAX_UPLOAD_DATA_URL_LEN = 40000;
-
-function compressImageFile(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("No se pudo leer el archivo."));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error("El archivo no es una imagen válida."));
-      img.onload = () => {
-        const sizes = [360, 280, 220];
-        const qualities = [0.72, 0.56, 0.42];
-        const canvas = document.createElement("canvas");
-        const ctx = canvas.getContext("2d");
-
-        for (const maxDim of sizes) {
-          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-          canvas.width = Math.max(1, Math.round(img.width * scale));
-          canvas.height = Math.max(1, Math.round(img.height * scale));
-          ctx.fillStyle = "#FFFFFF";
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-          for (const q of qualities) {
-            const dataUrl = canvas.toDataURL("image/jpeg", q);
-            if (dataUrl.length <= MAX_UPLOAD_DATA_URL_LEN) {
-              resolve(dataUrl);
-              return;
-            }
-          }
-        }
-        reject(new Error("La imagen es demasiado pesada. Probá con otra foto."));
-      };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
 function editWord(cat, index, onChanged) {
   const refresh = onChanged || renderAdminItems;
   const entry = normalizeWordEntry(WORD_BANK[cat][index]);
@@ -899,20 +858,30 @@ function editWord(cat, index, onChanged) {
   fileInput.accept = "image/*";
   fileInput.hidden = true;
 
-  const actionsRow = document.createElement("div");
-  actionsRow.className = "admin-photo-actions";
+  const dropzone = document.createElement("div");
+  dropzone.className = "photo-dropzone";
+  dropzone.setAttribute("role", "button");
+  dropzone.setAttribute("tabindex", "0");
 
-  const uploadBtn = document.createElement("button");
-  uploadBtn.type = "button";
-  uploadBtn.className = "btn btn-ghost btn-sm";
-  uploadBtn.textContent = "📷 Subir foto";
+  const dzIcon = document.createElement("span");
+  dzIcon.className = "photo-dropzone-icon";
+  dzIcon.setAttribute("aria-hidden", "true");
+  dzIcon.textContent = "📷";
+
+  const dzText = document.createElement("span");
+  dzText.className = "photo-dropzone-text";
+  dzText.textContent = "Subí o arrastrá una foto aquí";
+
+  const dzHint = document.createElement("span");
+  dzHint.className = "photo-dropzone-hint";
+  dzHint.textContent = "Tocá para elegir o soltá una imagen";
+
+  dropzone.append(dzIcon, dzText, dzHint);
 
   const wikiBtn = document.createElement("button");
   wikiBtn.type = "button";
-  wikiBtn.className = "btn btn-ghost btn-sm";
-  wikiBtn.textContent = "🔍 Buscar en Wiki";
-
-  actionsRow.append(uploadBtn, wikiBtn);
+  wikiBtn.className = "btn btn-ghost btn-sm btn-block";
+  wikiBtn.textContent = "🔍 Buscar en Wikipedia / Commons";
 
   /* mini buscador de Wikipedia/Commons */
   const wikiPanel = document.createElement("div");
@@ -952,10 +921,10 @@ function editWord(cat, index, onChanged) {
       previewImg.src = currentImage;
       previewInfo.textContent = currentCredit || "Foto lista";
       imgBox.hidden = false;
-      uploadBtn.textContent = "📷 Cambiar foto";
+      dzText.textContent = "Cambiá o arrastrá otra foto aquí";
     } else {
       imgBox.hidden = true;
-      uploadBtn.textContent = "📷 Subir foto";
+      dzText.textContent = "Subí o arrastrá una foto aquí";
     }
   }
 
@@ -966,20 +935,9 @@ function editWord(cat, index, onChanged) {
     syncPreview();
   });
 
-  uploadBtn.addEventListener("click", () => {
-    fileInput.value = "";
-    fileInput.click();
-  });
-
-  fileInput.addEventListener("change", async () => {
-    const file = fileInput.files && fileInput.files[0];
-    if (!file) {
-      return;
-    }
+  attachImageDropzone(dropzone, fileInput, async file => {
     photoStatus.textContent = "Optimizando foto...";
     photoStatus.hidden = false;
-    uploadBtn.disabled = true;
-
     try {
       const dataUrl = await compressImageFile(file);
       currentImage = dataUrl;
@@ -990,8 +948,6 @@ function editWord(cat, index, onChanged) {
     } catch (err) {
       photoStatus.textContent = err.message || "No se pudo cargar la foto.";
       photoStatus.hidden = false;
-    } finally {
-      uploadBtn.disabled = false;
     }
   });
 
@@ -1058,7 +1014,7 @@ function editWord(cat, index, onChanged) {
   });
 
   syncPreview();
-  photoSection.append(photoLabel, imgBox, fileInput, actionsRow, photoStatus, wikiPanel);
+  photoSection.append(photoLabel, imgBox, fileInput, dropzone, photoStatus, wikiBtn, wikiPanel);
   body.appendChild(photoSection);
 
   openAdminDialog({

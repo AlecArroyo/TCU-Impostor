@@ -682,17 +682,32 @@ textarea{
   margin-top:auto;
 }
 
+.rules-intro{
+  background:rgba(255,255,255,.92);
+  border:1.5px solid rgba(255,255,255,.95);
+  border-radius:var(--radius-md);
+  box-shadow:var(--shadow-card);
+  padding:13px 16px;
+  margin:0 0 12px;
+  font-size:.92rem;
+  line-height:1.45;
+  color:var(--ink);
+}
+
+.rules-intro strong{
+  color:var(--turquesa-dark);
+}
+
 .rules-list li{
   counter-increment:rule-step;
+  position:relative;
 
-  display:flex;
-  align-items:flex-start;
-  gap:12px;
-
-  padding:14px 16px;
+  display:block;
+  padding:14px 16px 14px 52px;
   color:var(--ink-dim);
-  font-size:.94rem;
+  font-size:.93rem;
   line-height:1.45;
+  overflow-wrap:break-word;
 }
 
 .rules-list li + li{
@@ -701,11 +716,12 @@ textarea{
 
 .rules-list li::before{
   content:counter(rule-step);
-  flex-shrink:0;
+  position:absolute;
+  left:16px;
+  top:14px;
 
   width:24px;
   height:24px;
-  margin-top:1px;
 
   border-radius:8px;
   background:var(--turquesa-soft);
@@ -718,6 +734,14 @@ textarea{
   font-size:.82rem;
   font-weight:700;
   font-variant-numeric:tabular-nums;
+}
+
+.rules-step-title{
+  display:block;
+  color:var(--ink);
+  font-size:.95rem;
+  font-weight:800;
+  margin-bottom:2px;
 }
 
 .rules-list strong{
@@ -2122,7 +2146,7 @@ textarea{
 .game-nav-bar{
   display:flex;
   align-items:center;
-  margin-bottom:6px;
+  margin-bottom:10px;
 }
 
 .back-pill{
@@ -3762,8 +3786,16 @@ textarea{
   color:var(--turquesa-dark);
 }
 
+[data-screen^="admin-"] .game-nav-bar{
+  margin-bottom:22px;
+}
+
+[data-screen="admin-items"] .admin-items-head{
+  margin-bottom:25px;
+}
+
 .admin-add-btn{
-  margin-bottom:14px;
+  margin-bottom:30px;
 }
 
 .admin-restore-link{
@@ -4335,6 +4367,139 @@ textarea{
   height:100%;
   object-fit:cover;
   display:block;
+}
+
+
+.photo-dropzone{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  text-align:center;
+  background:var(--bg);
+  border:2px dashed var(--line);
+  border-radius:var(--radius-md);
+  padding:14px 12px;
+  cursor:pointer;
+  transition:border-color .15s ease, background-color .15s ease, transform .12s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+
+.photo-dropzone:hover,
+.photo-dropzone.is-dragover{
+  border-color:var(--turquesa);
+  background:var(--turquesa-soft);
+}
+
+.photo-dropzone.is-dragover{
+  transform:scale(1.01);
+}
+
+.photo-dropzone-icon{
+  font-size:1.35rem;
+  line-height:1;
+}
+
+.photo-dropzone-text{
+  font-size:.88rem;
+  font-weight:700;
+  color:var(--ink);
+}
+
+.photo-dropzone-hint{
+  font-size:.75rem;
+  font-weight:600;
+  color:var(--ink-dim);
+}
+
+
+.vote-counter{
+  margin:0 0 10px;
+  display:inline-block;
+  background:rgba(16,58,78,.36);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+  color:#FFFFFF;
+  border-radius:999px;
+  padding:5px 13px;
+  font-size:.82rem;
+  font-weight:700;
+}
+
+.vote-counter.is-full{
+  background:var(--turquesa-dark);
+}
+
+.vote-btn:disabled{
+  opacity:.35;
+  cursor:not-allowed;
+}
+
+.eliminated-bar{
+  margin:0 0 10px;
+  background:rgba(255,255,255,.9);
+  border:1.5px solid rgba(255,255,255,.95);
+  border-radius:var(--radius-sm);
+  padding:8px 12px;
+  font-size:.83rem;
+  font-weight:700;
+  color:var(--ink-dim);
+  text-align:center;
+}
+
+.eliminated-bar[hidden],
+.result-detail[hidden],
+.result-actions [hidden]{
+  display:none !important;
+}
+
+
+.setup-step-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+
+.setup-duo{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+
+.setup-duo-item{
+  background:var(--bg);
+  border:1px solid var(--line);
+  border-radius:var(--radius-md);
+  padding:11px 10px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+}
+
+.setup-duo-label{
+  font-size:.82rem;
+  font-weight:700;
+  color:var(--ink-dim);
+}
+
+.setup-duo-item .stepper{
+  width:100%;
+  justify-content:space-between;
+}
+
+.setup-duo-item .stepper-value{
+  min-width:0;
+  font-size:1rem;
+}
+
+.setup-toggle-inline{
+  background:var(--bg);
+  border:1px solid var(--line);
+  border-radius:var(--radius-md);
+  padding:11px 12px;
 }
 
 

@@ -407,38 +407,35 @@
       <h2>Cómo se juega</h2>
     </header>
 
+    <p class="rules-intro">
+      <strong>¿De qué trata?</strong> Todas las personas ven la misma palabra secreta, menos el impostor, que debe disimular sin que lo descubran.
+    </p>
+
     <ol class="rules-list">
 
       <li>
-        Formen un grupo de al menos 3 personas y elijan una categoría de palabras.
+        <span class="rules-step-title">Repartan los carnets en secreto</span>
+        Jueguen mínimo 3 personas. Pásense el celular en privado: la tripulación ve la palabra secreta y el impostor solo ve su rol.
       </li>
 
       <li>
-        Cada quien revisa su carnet en privado: todos ven la palabra secreta,
-        menos el o los impostores.
+        <span class="rules-step-title">Den pistas de una sola palabra</span>
+        Por turnos, cada persona dice <strong>una sola palabra</strong> relacionada con la palabra secreta. No se vale repetir, hacer señas ni decir la palabra exacta.
       </li>
 
       <li>
-        Por turnos, cada persona dice <strong>una sola palabra</strong>
-        relacionada al tema. No se puede repetir una palabra ya dicha.
+        <span class="rules-step-title">El impostor intenta pasar desapercibido</span>
+        Escucha las pistas del grupo y dice una palabra que calce para no levantar sospechas.
       </li>
 
       <li>
-        Nada de explicaciones, señas ni comentarios fuera de turno.
-        El impostor tampoco puede hacer preguntas directas.
+        <span class="rules-step-title">Voten antes de que acabe el reloj</span>
+        Cuando crean saber quién es, pasen a votar. Si expulsan a un inocente o hay empate, <strong>siguen jugando</strong> con el tiempo restante.
       </li>
 
       <li>
-        Decir la palabra secreta exacta termina la ronda al instante.
-      </li>
-
-      <li>
-        Cuando terminen de dar pistas, voten en grupo a quién creen que es el impostor.
-      </li>
-
-      <li>
-        Si atrapan al impostor, gana la tripulación.
-        Si no, el impostor se escapa con la marea.
+        <span class="rules-step-title">¿Quién gana?</span>
+        <strong>Gana la tripulación</strong> si descubre a todos los impostores antes de que termine el tiempo. <strong>Ganan los impostores</strong> si el reloj llega a cero o si quedan iguales o más que la tripulación.
       </li>
 
     </ol>
@@ -450,47 +447,36 @@
   </section>
 
 
-  <!-- ===================== SETUP ===================== -->
+  <!-- ===================== SETUP · PASO 1: TRIPULACIÓN ===================== -->
 
   <section class="screen" data-screen="setup">
 
-    <header class="screen-header">
-
-      <button
-        class="btn-icon"
-        type="button"
-        data-action="volver-impostor"
-        aria-label="Volver"
-      >
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M15 18l-6-6 6-6"/>
-        </svg>
+    <nav class="game-nav-bar" aria-label="Navegación">
+      <button class="back-pill" type="button" data-action="volver-impostor">
+        <span class="back-pill-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </span>
+        <span class="back-pill-label">Regresar</span>
       </button>
+      <span class="wizard-step-pill">Paso 1 de 3 · Tripulación</span>
+    </nav>
 
-      <h2>Preparar la partida</h2>
-
-    </header>
-
-    <div class="setup-block">
-
-      <h3>
-        Tripulación
+    <div class="wizard-card">
+      <div class="setup-step-head">
+        <h2 class="wizard-card-title">¿Quiénes van a jugar?</h2>
         <span class="count-badge" id="player-count">0</span>
-      </h3>
+      </div>
 
       <form id="player-form" autocomplete="off">
-
         <input
           type="text"
           id="player-name-input"
           placeholder="Nombre de la persona"
           maxlength="18"
         >
-
         <button type="submit" class="btn-add">
           Agregar
         </button>
-
       </form>
 
       <ul id="player-list" class="chip-list"></ul>
@@ -499,75 +485,142 @@
         Agregá al menos 3 personas para empezar.
       </p>
 
+      <button
+        type="button"
+        class="btn btn-primary btn-block"
+        id="btn-setup-step-2"
+        disabled
+      >
+        Siguiente →
+      </button>
     </div>
 
+  </section>
 
-    <div class="setup-block">
 
-      <h3>Categoría de palabras</h3>
+  <!-- ===================== SETUP · PASO 2: CATEGORÍA ===================== -->
+
+  <section class="screen" data-screen="setup-category">
+
+    <nav class="game-nav-bar" aria-label="Navegación">
+      <button class="back-pill" type="button" id="setup-back-to-players">
+        <span class="back-pill-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </span>
+        <span class="back-pill-label">Regresar</span>
+      </button>
+      <span class="wizard-step-pill">Paso 2 de 3 · Categoría</span>
+    </nav>
+
+    <div class="wizard-card">
+      <h2 class="wizard-card-title">¿Con qué categoría quieren jugar?</h2>
+      <p class="hint">
+        Elegí un tema específico o tocá <strong>Mixta</strong> para combinar todas.
+      </p>
 
       <div class="category-grid" id="category-grid"></div>
 
+      <button
+        type="button"
+        class="btn btn-primary btn-block"
+        id="btn-setup-step-3"
+        disabled
+      >
+        Siguiente →
+      </button>
     </div>
 
+  </section>
 
-    <div class="setup-block">
 
-      <h3>Impostores</h3>
+  <!-- ===================== SETUP · PASO 3: AJUSTES ===================== -->
 
-      <div class="stepper" id="impostor-stepper">
+  <section class="screen" data-screen="setup-options">
 
-        <button
-          type="button"
-          class="stepper-btn"
-          data-step="-1"
-          aria-label="Menos impostores"
-        >−</button>
+    <nav class="game-nav-bar" aria-label="Navegación">
+      <button class="back-pill" type="button" id="setup-back-to-category">
+        <span class="back-pill-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </span>
+        <span class="back-pill-label">Regresar</span>
+      </button>
+      <span class="wizard-step-pill">Paso 3 de 3 · Ajustes</span>
+    </nav>
 
-        <span class="stepper-value" id="impostor-value">1</span>
+    <div class="wizard-card">
+      <h2 class="wizard-card-title">Ajustes de la partida</h2>
 
-        <button
-          type="button"
-          class="stepper-btn"
-          data-step="1"
-          aria-label="Más impostores"
-        >+</button>
+      <span class="wizard-word-chip" id="setup-summary-bar"></span>
+
+      <div class="setup-duo">
+
+        <div class="setup-duo-item">
+          <span class="setup-duo-label">Impostores</span>
+          <div class="stepper" id="impostor-stepper">
+            <button
+              type="button"
+              class="stepper-btn"
+              data-step="-1"
+              aria-label="Menos impostores"
+            >−</button>
+            <span class="stepper-value" id="impostor-value">1</span>
+            <button
+              type="button"
+              class="stepper-btn"
+              data-step="1"
+              aria-label="Más impostores"
+            >+</button>
+          </div>
+        </div>
+
+        <div class="setup-duo-item">
+          <span class="setup-duo-label">Tiempo</span>
+          <div class="stepper" id="timer-stepper">
+            <button
+              type="button"
+              class="stepper-btn"
+              data-step="-30"
+              aria-label="Menos tiempo"
+            >−</button>
+            <span class="stepper-value" id="timer-value">01:30</span>
+            <button
+              type="button"
+              class="stepper-btn"
+              data-step="30"
+              aria-label="Más tiempo"
+            >+</button>
+          </div>
+        </div>
 
       </div>
 
       <p class="hint">
-        Con 6 personas o más podés sumar un segundo impostor.
+        6+ personas: hasta 2 impostores · 8+ personas: hasta 3.
       </p>
 
+      <div class="setup-toggle-inline">
+        <label class="toggle-row" for="toggle-word-images">
+          <span class="toggle-text">
+            <strong>Imágenes de apoyo</strong>
+            <small>Muestra la foto en el carnet si la palabra tiene una.</small>
+          </span>
+          <input
+            type="checkbox"
+            id="toggle-word-images"
+            class="toggle-input"
+            checked
+          >
+        </label>
+      </div>
+
+      <button
+        class="btn btn-primary btn-block"
+        id="btn-repartir"
+        disabled
+      >
+        Repartir carnets
+      </button>
     </div>
-
-    <div class="setup-block setup-toggle-block">
-
-      <label class="toggle-row" for="toggle-word-images">
-
-        <span class="toggle-text">
-          <strong>Imágenes de apoyo</strong>
-          <small>Muestra la foto en el carnet de la tripulación si la palabra tiene una.</small>
-        </span>
-
-        <input
-          type="checkbox"
-          id="toggle-word-images"
-          class="toggle-input"
-          checked
-        >
-
-      </label>
-
-    </div>
-
-    <button
-      class="btn btn-primary btn-block"
-      id="btn-repartir"
-      disabled
-    >
-      Repartir carnets
-    </button>
 
   </section>
 
@@ -855,6 +908,8 @@
 
     </div>
 
+    <p class="eliminated-bar" id="eliminated-bar" hidden></p>
+
     <div class="timer-block">
 
       <span
@@ -926,6 +981,8 @@
       tocá el + junto a su nombre.
     </p>
 
+    <p class="vote-counter" id="vote-counter"></p>
+
     <ul
       class="vote-list"
       id="vote-list"
@@ -957,7 +1014,7 @@
 
     </div>
 
-    <div class="result-detail">
+    <div class="result-detail" id="result-detail">
 
       <p>
         La palabra secreta era
@@ -969,6 +1026,14 @@
     </div>
 
     <div class="result-actions">
+
+      <button
+        class="btn btn-primary btn-block"
+        id="btn-seguir-jugando"
+        hidden
+      >
+        Seguir jugando
+      </button>
 
       <button
         class="btn btn-primary btn-block"
@@ -1528,6 +1593,20 @@
       <p class="image-search-status" id="wizard-img-status"></p>
 
       <div class="image-results-grid" id="wizard-img-grid"></div>
+
+      <div class="admin-image-box" id="wizard-upload-preview" hidden>
+        <img id="wizard-upload-thumb" src="" alt="">
+        <span class="admin-image-info">Foto propia lista</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="wizard-upload-remove">Quitar</button>
+      </div>
+
+      <div class="photo-dropzone" id="wizard-img-dropzone" role="button" tabindex="0" aria-label="Subir o arrastrar una foto">
+        <span class="photo-dropzone-icon" aria-hidden="true">📷</span>
+        <span class="photo-dropzone-text" id="wizard-dropzone-text">Subí o arrastrá una foto propia aquí</span>
+        <span class="photo-dropzone-hint">Tocá para elegir de tu galería o soltá una imagen</span>
+      </div>
+      <input type="file" id="wizard-img-file" accept="image/*" hidden>
+      <p class="admin-photo-status" id="wizard-upload-status" hidden></p>
 
       <div class="wizard-actions">
         <button type="button" class="btn btn-primary btn-block" id="wizard-img-use" hidden>

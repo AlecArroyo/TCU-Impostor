@@ -365,6 +365,8 @@ const state = {
 
   impostorIndices: [],
 
+  eliminatedIndices: [],
+
   revealIndex: 0,
 
   starter: null,
@@ -423,6 +425,27 @@ const impostorStepperEl =
 
 const impostorValueEl =
   document.getElementById("impostor-value");
+
+const timerStepperEl =
+  document.getElementById("timer-stepper");
+
+const timerValueEl =
+  document.getElementById("timer-value");
+
+const btnSetupStep2 =
+  document.getElementById("btn-setup-step-2");
+
+const setupBackToPlayers =
+  document.getElementById("setup-back-to-players");
+
+const btnSetupStep3 =
+  document.getElementById("btn-setup-step-3");
+
+const setupBackToCategory =
+  document.getElementById("setup-back-to-category");
+
+const setupSummaryBar =
+  document.getElementById("setup-summary-bar");
 
 const toggleWordImages =
   document.getElementById("toggle-word-images");
@@ -517,6 +540,12 @@ const timerResetBtn =
 const btnAVotar =
   document.getElementById("btn-a-votar");
 
+const eliminatedBarEl =
+  document.getElementById("eliminated-bar");
+
+const voteCounterEl =
+  document.getElementById("vote-counter");
+
 const voteListEl =
   document.getElementById("vote-list");
 
@@ -532,11 +561,17 @@ const resultTitleEl =
 const resultSubtitleEl =
   document.getElementById("result-subtitle");
 
+const resultDetailEl =
+  document.getElementById("result-detail");
+
 const resultWordEl =
   document.getElementById("result-word");
 
 const resultImpostorsEl =
   document.getElementById("result-impostors");
+
+const btnSeguirJugando =
+  document.getElementById("btn-seguir-jugando");
 
 const btnOtraRonda =
   document.getElementById("btn-otra-ronda");
@@ -1621,6 +1656,10 @@ function formatTime(totalSeconds) {
 
 function maxImpostorsForPlayers(count) {
 
+  if (count >= 8) {
+    return 3;
+  }
+
   return count >= 6 ? 2 : 1;
 }
 
@@ -1892,6 +1931,61 @@ impostorStepperEl.addEventListener(
 
 
 /* ==========================================================
+   TIEMPO DE RONDA
+   ========================================================== */
+
+const MIN_TIMER_SECONDS = 30;
+const MAX_TIMER_SECONDS = 600;
+
+function updateTimerStepperDisplay() {
+  timerValueEl.textContent = formatTime(state.timerDefault);
+}
+
+timerStepperEl.addEventListener("click", event => {
+  const btn = event.target.closest(".stepper-btn");
+  if (!btn) {
+    return;
+  }
+  const delta = Number(btn.dataset.step);
+  state.timerDefault = Math.min(
+    MAX_TIMER_SECONDS,
+    Math.max(MIN_TIMER_SECONDS, state.timerDefault + delta)
+  );
+  updateTimerStepperDisplay();
+});
+
+updateTimerStepperDisplay();
+
+btnSetupStep2.addEventListener("click", () => {
+  if (state.players.length < 3) {
+    return;
+  }
+  renderCategories();
+  showScreen("setup-category");
+});
+
+setupBackToPlayers.addEventListener("click", () => {
+  showScreen("setup");
+});
+
+btnSetupStep3.addEventListener("click", () => {
+  if (!state.category) {
+    return;
+  }
+  updateImpostorStepper();
+  updateTimerStepperDisplay();
+  const catLabel = state.category === "__mix__" ? "Mixta" : state.category;
+  setupSummaryBar.textContent =
+    `${state.players.length} personas · ${catLabel}`;
+  showScreen("setup-options");
+});
+
+setupBackToCategory.addEventListener("click", () => {
+  showScreen("setup-category");
+});
+
+
+/* ==========================================================
    VALIDACIÓN SETUP
    ========================================================== */
 
@@ -1903,6 +1997,12 @@ function validateSetup() {
   const hasCategory =
     !!state.category;
 
+
+  btnSetupStep2.disabled =
+    !enoughPlayers;
+
+  btnSetupStep3.disabled =
+    !hasCategory;
 
   btnRepartir.disabled =
     !(enoughPlayers && hasCategory);
@@ -2088,6 +2188,8 @@ function startRound() {
       0,
       state.numImpostors
     );
+
+  state.eliminatedIndices = [];
 
 
   /* ---------- starter ---------- */
@@ -2303,16 +2405,68 @@ btnListoSiguiente.addEventListener(
    RONDA DE PISTAS
    ========================================================== */
 
+function getActivePlayerIndices() {
+  return state.players
+    .map((_, idx) => idx)
+    .filter(idx => !state.eliminatedIndices.includes(idx));
+}
+
+function getRemainingImpostorIndices() {
+  return state.impostorIndices.filter(
+    idx => !state.eliminatedIndices.includes(idx)
+  );
+}
+
+function getRemainingCrewCount() {
+  return getActivePlayerIndices().filter(
+    idx => !state.impostorIndices.includes(idx)
+  ).length;
+}
+
+function renderEliminatedBar() {
+  if (state.eliminatedIndices.length === 0) {
+    eliminatedBarEl.hidden = true;
+    eliminatedBarEl.textContent = "";
+    return;
+  }
+  const activeCount = getActivePlayerIndices().length;
+  const outNames = state.eliminatedIndices.map(i => state.players[i]).join(", ");
+  eliminatedBarEl.textContent = `En juego: ${activeCount} · Fuera: ${outNames}`;
+  eliminatedBarEl.hidden = false;
+}
+
 function goToPistas() {
 
   starterNameEl.textContent =
     state.starter;
+
+  renderEliminatedBar();
 
   resetTimer();
 
   showScreen("pistas");
 
   startTimer();
+}
+
+function resumePistas() {
+  const activeIndices = getActivePlayerIndices();
+  if (activeIndices.length > 0) {
+    const starterIdx =
+      activeIndices[Math.floor(Math.random() * activeIndices.length)];
+    state.starter = state.players[starterIdx];
+  }
+  starterNameEl.textContent = state.starter;
+  renderEliminatedBar();
+
+  timerDisplayEl.textContent = formatTime(state.timerSeconds);
+  timerDisplayEl.classList.toggle("timer-done", state.timerSeconds <= 0);
+
+  showScreen("pistas");
+
+  if (state.timerSeconds > 0 && !state.timerInterval) {
+    startTimer();
+  }
 }
 
 
@@ -2347,6 +2501,16 @@ function tickTimer() {
 
     timerStartBtn.textContent =
       "Iniciar";
+
+    const remainingImpostors = getRemainingImpostorIndices();
+    const pluralImp = remainingImpostors.length > 1;
+    showFinalResult(
+      "fail",
+      "¡Se acabó el tiempo!",
+      pluralImp
+        ? "Los impostores lograron escapar con la marea."
+        : "El impostor logró escapar con la marea."
+    );
 
   }
 }
@@ -2448,9 +2612,9 @@ function goToVotacion() {
   state.votes = {};
 
 
-  state.players.forEach(
-    name => {
-      state.votes[name] = 0;
+  getActivePlayerIndices().forEach(
+    idx => {
+      state.votes[state.players[idx]] = 0;
     }
   );
 
@@ -2463,6 +2627,9 @@ function goToVotacion() {
 
 function renderVoteList() {
 
+  const activeNames = getActivePlayerIndices().map(idx => state.players[idx]);
+  const maxVotesAllowed = activeNames.length;
+
   const totalVotes =
     Object.values(
       state.votes
@@ -2472,11 +2639,16 @@ function renderVoteList() {
       0
     );
 
+  voteCounterEl.textContent =
+    totalVotes >= maxVotesAllowed
+      ? `Todos los votos asignados (${totalVotes} de ${maxVotesAllowed})`
+      : `Votos asignados: ${totalVotes} de ${maxVotesAllowed}`;
+  voteCounterEl.classList.toggle("is-full", totalVotes >= maxVotesAllowed);
 
   voteListEl.innerHTML = "";
 
 
-  state.players.forEach(
+  activeNames.forEach(
     name => {
 
       const count =
@@ -2526,6 +2698,7 @@ function renderVoteList() {
       minus.type = "button";
       minus.className = "vote-btn";
       minus.textContent = "−";
+      minus.disabled = count === 0;
 
       minus.setAttribute(
         "aria-label",
@@ -2555,6 +2728,7 @@ function renderVoteList() {
       plus.type = "button";
       plus.className = "vote-btn";
       plus.textContent = "+";
+      plus.disabled = totalVotes >= maxVotesAllowed;
 
       plus.setAttribute(
         "aria-label",
@@ -2588,6 +2762,13 @@ function renderVoteList() {
 
 function adjustVote(name, delta) {
 
+  const maxVotesAllowed = getActivePlayerIndices().length;
+  const totalVotes = Object.values(state.votes).reduce((a, b) => a + b, 0);
+
+  if (delta > 0 && totalVotes >= maxVotesAllowed) {
+    return;
+  }
+
   state.votes[name] =
     Math.max(
       0,
@@ -2605,6 +2786,54 @@ btnCerrarVotacion.addEventListener(
   closeVoting
 );
 
+btnSeguirJugando.addEventListener(
+  "click",
+  resumePistas
+);
+
+
+function showFinalResult(outcome, title, subtitle) {
+  clearInterval(state.timerInterval);
+  state.timerInterval = null;
+
+  resultBannerEl.classList.remove("is-success", "is-partial", "is-fail");
+  resultBannerEl.classList.add(`is-${outcome}`);
+
+  resultTitleEl.textContent = title;
+  resultSubtitleEl.textContent = subtitle;
+
+  resultWordEl.textContent = `${state.secretWord} (${state.secretCategory})`;
+
+  const impostorNames = state.impostorIndices.map(index => state.players[index]);
+  resultImpostorsEl.textContent =
+    impostorNames.length > 1
+      ? `Impostores: ${impostorNames.join(", ")}`
+      : `Impostor: ${impostorNames[0]}`;
+
+  resultDetailEl.hidden = false;
+  btnSeguirJugando.hidden = true;
+  btnOtraRonda.hidden = false;
+  btnNuevaPartida.hidden = false;
+
+  showScreen("resultado");
+}
+
+function showContinueResult(outcome, title, subtitle) {
+  resultBannerEl.classList.remove("is-success", "is-partial", "is-fail");
+  resultBannerEl.classList.add(`is-${outcome}`);
+
+  resultTitleEl.textContent = title;
+  resultSubtitleEl.textContent = subtitle;
+
+  // No revelamos la palabra secreta ni los impostores mientras la partida siga activa
+  resultDetailEl.hidden = true;
+  btnSeguirJugando.hidden = false;
+  btnOtraRonda.hidden = true;
+  btnNuevaPartida.hidden = true;
+
+  showScreen("resultado");
+}
+
 
 function closeVoting() {
 
@@ -2616,6 +2845,7 @@ function closeVoting() {
 
   const maxVotes =
     Math.max(
+      0,
       ...entries.map(
         ([, count]) => count
       )
@@ -2635,131 +2865,96 @@ function closeVoting() {
       : [];
 
 
-  let outcome;
-
-  let title;
-  let subtitle;
-
-  let eliminatedIndex = -1;
-
-
-  if (
-    topNames.length !== 1
-  ) {
-
-    outcome = "fail";
-
-    title =
+  if (topNames.length !== 1) {
+    const tieTitle =
       topNames.length === 0
         ? "Nadie fue señalado"
         : "Hubo empate en la votación";
 
-    subtitle =
-      "El impostor se escapa con la marea.";
-
-  } else {
-
-    const eliminatedName =
-      topNames[0];
-
-
-    eliminatedIndex =
-      state.players.indexOf(
-        eliminatedName
+    if (state.timerSeconds <= 0) {
+      showFinalResult(
+        "fail",
+        tieTitle,
+        "Se acabó el tiempo y los impostores lograron escapar."
       );
-
-
-    const caught =
-      state.impostorIndices.includes(
-        eliminatedIndex
-      );
-
-
-    const remaining =
-      state.impostorIndices.filter(
-        index =>
-          index !== eliminatedIndex
-      );
-
-
-    if (
-      caught &&
-      remaining.length === 0
-    ) {
-
-      outcome = "success";
-
-      title =
-        "¡Atraparon al impostor!";
-
-      subtitle =
-        `La tripulación descubrió a ${eliminatedName} a tiempo.`;
-
-    } else if (
-      caught &&
-      remaining.length > 0
-    ) {
-
-      outcome = "partial";
-
-      title =
-        "Atraparon a un impostor";
-
-      subtitle =
-        "Pero todavía queda alguien libre en la tripulación.";
-
-    } else {
-
-      outcome = "fail";
-
-      title =
-        "Votaron mal";
-
-      subtitle =
-        `${eliminatedName} era inocente. El impostor se escapó.`;
-
+      return;
     }
 
+    showContinueResult(
+      "partial",
+      tieTitle,
+      `Nadie salió expulsado. Quedan ${formatTime(state.timerSeconds)} para seguir buscando.`
+    );
+    return;
   }
 
+  const eliminatedName = topNames[0];
+  const eliminatedIndex = state.players.indexOf(eliminatedName);
 
-  resultBannerEl.classList.remove(
-    "is-success",
-    "is-partial",
-    "is-fail"
-  );
+  if (
+    eliminatedIndex !== -1 &&
+    !state.eliminatedIndices.includes(eliminatedIndex)
+  ) {
+    state.eliminatedIndices.push(eliminatedIndex);
+  }
 
+  const caught = state.impostorIndices.includes(eliminatedIndex);
+  const remainingImpostors = getRemainingImpostorIndices();
+  const remainingCrew = getRemainingCrewCount();
 
-  resultBannerEl.classList.add(
-    `is-${outcome}`
-  );
-
-
-  resultTitleEl.textContent =
-    title;
-
-  resultSubtitleEl.textContent =
-    subtitle;
-
-
-  resultWordEl.textContent =
-    `${state.secretWord} (${state.secretCategory})`;
-
-
-  const impostorNames =
-    state.impostorIndices.map(
-      index =>
-        state.players[index]
+  if (caught && remainingImpostors.length === 0) {
+    const pluralImp = state.impostorIndices.length > 1;
+    showFinalResult(
+      "success",
+      pluralImp ? "¡Atraparon a todos los impostores!" : "¡Atraparon al impostor!",
+      `La tripulación descubrió a ${eliminatedName} a tiempo.`
     );
+    return;
+  }
 
+  if (caught && remainingImpostors.length > 0) {
+    if (state.timerSeconds <= 0 || remainingCrew <= remainingImpostors.length) {
+      showFinalResult(
+        "fail",
+        `¡${eliminatedName} era impostor!`,
+        "Pero el resto de impostores logró dominar la ronda."
+      );
+      return;
+    }
 
-  resultImpostorsEl.textContent =
-    impostorNames.length > 1
-      ? `Impostores: ${impostorNames.join(", ")}`
-      : `Impostor: ${impostorNames[0]}`;
+    const leftText =
+      remainingImpostors.length === 1
+        ? "queda 1 impostor oculto"
+        : `quedan ${remainingImpostors.length} impostores ocultos`;
 
+    showContinueResult(
+      "partial",
+      `¡${eliminatedName} era impostor!`,
+      `Aún ${leftText}. Quedan ${formatTime(state.timerSeconds)} en el reloj.`
+    );
+    return;
+  }
 
-  showScreen("resultado");
+  // La tripulación se equivocó (expulsó a un inocente)
+  if (state.timerSeconds <= 0 || remainingCrew <= remainingImpostors.length) {
+    showFinalResult(
+      "fail",
+      "Ganaron los impostores",
+      `${eliminatedName} era inocente. La tripulación se quedó sin margen.`
+    );
+    return;
+  }
+
+  const targetText =
+    remainingImpostors.length === 1
+      ? "al impostor"
+      : `a los ${remainingImpostors.length} impostores`;
+
+  showContinueResult(
+    "fail",
+    `${eliminatedName} era inocente`,
+    `Queda fuera de la ronda, pero todavía tienen ${formatTime(state.timerSeconds)} para encontrar ${targetText}.`
+  );
 }
 
 
@@ -2793,6 +2988,8 @@ function resetAll() {
   toggleWordImages.checked = true;
 
   state.impostorIndices = [];
+
+  state.eliminatedIndices = [];
 
   state.revealIndex = 0;
 
@@ -2854,6 +3051,20 @@ const wizardImgUse =
   document.getElementById("wizard-img-use");
 const wizardImgSkip =
   document.getElementById("wizard-img-skip");
+const wizardUploadPreview =
+  document.getElementById("wizard-upload-preview");
+const wizardUploadThumb =
+  document.getElementById("wizard-upload-thumb");
+const wizardUploadRemove =
+  document.getElementById("wizard-upload-remove");
+const wizardImgDropzone =
+  document.getElementById("wizard-img-dropzone");
+const wizardDropzoneText =
+  document.getElementById("wizard-dropzone-text");
+const wizardImgFile =
+  document.getElementById("wizard-img-file");
+const wizardUploadStatus =
+  document.getElementById("wizard-upload-status");
 
 const wizardBackToImage =
   document.getElementById("wizard-back-to-image");
@@ -2901,6 +3112,100 @@ function setWizardError(el, message) {
 }
 
 
+/* ---------- compresión y drag & drop de fotos ---------- */
+
+const MAX_UPLOAD_DATA_URL_LEN = 40000;
+
+function compressImageFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith("image/")) {
+      reject(new Error("Elegí un archivo de imagen (JPG, PNG, WebP...)."));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("No se pudo leer el archivo."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("El archivo no es una imagen válida."));
+      img.onload = () => {
+        const sizes = [360, 280, 220];
+        const qualities = [0.72, 0.56, 0.42];
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+
+        for (const maxDim of sizes) {
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          for (const q of qualities) {
+            const dataUrl = canvas.toDataURL("image/jpeg", q);
+            if (dataUrl.length <= MAX_UPLOAD_DATA_URL_LEN) {
+              resolve(dataUrl);
+              return;
+            }
+          }
+        }
+        reject(new Error("La imagen es demasiado pesada. Probá con otra foto."));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function attachImageDropzone(zoneEl, fileInput, onFile) {
+  zoneEl.addEventListener("click", () => {
+    fileInput.value = "";
+    fileInput.click();
+  });
+
+  zoneEl.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      fileInput.value = "";
+      fileInput.click();
+    }
+  });
+
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (file) {
+      onFile(file);
+    }
+  });
+
+  ["dragenter", "dragover"].forEach(evtName => {
+    zoneEl.addEventListener(evtName, event => {
+      event.preventDefault();
+      event.stopPropagation();
+      zoneEl.classList.add("is-dragover");
+    });
+  });
+
+  ["dragleave", "dragend"].forEach(evtName => {
+    zoneEl.addEventListener(evtName, event => {
+      event.preventDefault();
+      event.stopPropagation();
+      zoneEl.classList.remove("is-dragover");
+    });
+  });
+
+  zoneEl.addEventListener("drop", event => {
+    event.preventDefault();
+    event.stopPropagation();
+    zoneEl.classList.remove("is-dragover");
+    const file = event.dataTransfer?.files?.[0];
+    if (file) {
+      onFile(file);
+    }
+  });
+}
+
+
 function resetWizardState() {
   wizardState.word = "";
   wizardState.imageData = null;
@@ -2913,6 +3218,9 @@ function resetWizardState() {
   wizardImgSearchInput.value = "";
   wizardImgGrid.innerHTML = "";
   wizardImgStatus.textContent = "";
+  wizardUploadPreview.hidden = true;
+  wizardUploadStatus.hidden = true;
+  wizardDropzoneText.textContent = "Subí o arrastrá una foto propia aquí";
   wizardNewCatInput.value = "";
   wizardNewCatBox.hidden = true;
   setWizardError(wizardWordError, "");
@@ -2932,6 +3240,17 @@ function openWizardStepWord(shouldReset = false) {
 
 function updateWizardImageButtons() {
   const hasImage = Boolean(wizardState.imageData?.image);
+  const isCustomUpload =
+    hasImage && wizardState.imageData.image.startsWith("data:image/");
+
+  wizardUploadPreview.hidden = !isCustomUpload;
+  if (isCustomUpload) {
+    wizardUploadThumb.src = wizardState.imageData.image;
+    wizardDropzoneText.textContent = "Cambiá o arrastrá otra foto aquí";
+  } else {
+    wizardDropzoneText.textContent = "Subí o arrastrá una foto propia aquí";
+  }
+
   wizardImgUse.hidden = !hasImage;
   wizardImgSkip.className = hasImage
     ? "btn btn-ghost btn-block"
@@ -3271,6 +3590,29 @@ wizardImgUse.addEventListener("click", () => {
 wizardImgSkip.addEventListener("click", () => {
   wizardState.imageData = null;
   openWizardStepCategory();
+});
+
+wizardUploadRemove.addEventListener("click", () => {
+  wizardState.imageData = null;
+  wizardUploadStatus.hidden = true;
+  updateWizardImageButtons();
+});
+
+attachImageDropzone(wizardImgDropzone, wizardImgFile, async file => {
+  wizardUploadStatus.textContent = "Optimizando foto...";
+  wizardUploadStatus.hidden = false;
+  try {
+    const dataUrl = await compressImageFile(file);
+    wizardState.imageData = { image: dataUrl, credit: "Foto subida" };
+    wizardImgGrid
+      .querySelectorAll(".image-result-card.is-selected")
+      .forEach(c => c.classList.remove("is-selected"));
+    wizardUploadStatus.hidden = true;
+    updateWizardImageButtons();
+  } catch (err) {
+    wizardUploadStatus.textContent = err.message || "No se pudo cargar la foto.";
+    wizardUploadStatus.hidden = false;
+  }
 });
 
 wizardBackToImage.addEventListener("click", () => {
