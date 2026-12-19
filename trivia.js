@@ -1352,8 +1352,16 @@ function openSabCategoryStep() {
   showScreen("add-sab-category");
 }
 
-function saveSaberesQuestion() {
+async function saveSaberesQuestion() {
   setSabError(sabEls.catError, "");
+
+  const role = typeof getAccessRole === "function" ? getAccessRole() : "none";
+  if (role === "none") {
+    if (typeof openAdminAccess === "function") {
+      openAdminAccess("Ingresá tu código para agregar preguntas.");
+    }
+    return;
+  }
 
   let category = sabState.category;
 
@@ -1389,6 +1397,7 @@ function saveSaberesQuestion() {
   }
 
   const isPlayable = wrong.length === 3;
+  const finalNote = noteText || "Pregunta agregada para esta actividad del TC-782.";
 
   const newQuestion = {
     id: `custom-${Date.now()}`,
@@ -1396,8 +1405,40 @@ function saveSaberesQuestion() {
     question: questionText,
     options: isPlayable ? [correctText, ...wrong] : [correctText],
     correct: 0,
-    note: noteText || "Pregunta agregada para esta actividad del TC-782."
+    note: finalNote
   };
+
+  // Modo colaborador: guarda directo con add_question y espera confirmación del servidor
+  if (role === "contributor") {
+    sabEls.saveBtn.disabled = true;
+    sabEls.saveBtn.textContent = "Guardando...";
+
+    const res = await pushNewQuestionToSheets({
+      id: newQuestion.id,
+      category,
+      question: questionText,
+      correctText,
+      wrongs: isPlayable ? wrong : [],
+      note: finalNote
+    });
+
+    sabEls.saveBtn.disabled = false;
+    sabEls.saveBtn.textContent = "Guardar pregunta";
+
+    if (!res.ok) {
+      if (res.code === "UNAUTHORIZED" || res.code === "DISABLED") {
+        if (typeof openAdminAccess === "function") {
+          openAdminAccess(res.error || "No tenés permiso para agregar en este momento.");
+        }
+        return;
+      }
+      setSabError(
+        sabEls.catError,
+        res.error || "No se pudo guardar la pregunta. Intentá de nuevo."
+      );
+      return;
+    }
+  }
 
   triviaBankRepository.addQuestion(TRIVIA_BANK, newQuestion);
   triviaState.hostActiveId = newQuestion.id;
@@ -1409,12 +1450,20 @@ function saveSaberesQuestion() {
     ? `Se guardó en "${category}" y ya aparece en Modo Host y Modo Jugar.`
     : `Se guardó en "${category}" y ya aparece en Modo Host. Si luego querés usarla en Modo Jugar, agregala con 3 opciones incorrectas.`;
 
+  sabEls.backToGames.textContent =
+    role === "contributor" ? "Volver al menú" : "Ver categorías";
+
   showScreen("add-sab-done");
 }
 
 /* ---------- eventos ---------- */
 
 function returnFromSaberesWizard() {
+  const role = typeof getAccessRole === "function" ? getAccessRole() : "none";
+  if (role === "contributor") {
+    showScreen("admin-contributor");
+    return;
+  }
   if (typeof openAdminCategories === "function") {
     openAdminCategories("saberes");
   } else {

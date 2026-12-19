@@ -1,20 +1,93 @@
 /* ==========================================================
-   SINCRONIZACIÓN CON GOOGLE SHEETS (APPS SCRIPT)
-   Mantiene localStorage como respaldo offline y sincroniza en
-   segundo plano con el Google Sheet cuando SHEETS_API_URL está
-   configurada.
+   SINCRONIZACIÓN CON GOOGLE SHEETS (APPS SCRIPT) + ROLES
+   Mantiene localStorage como respaldo offline y valida el rol
+   contra la pestaña "Config" del Google Sheet:
+   - none        → solo puede leer y jugar
+   - contributor → solo puede AGREGAR (cuando el permiso está ON)
+   - admin       → profesora: agregar, editar, borrar y permisos
    ========================================================== */
 
-// Pegá aquí la URL que te da Google Apps Script al implementar como Aplicación web:
+// URL de la Aplicación web de Google Apps Script:
 const SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbwnIc_6MCpN9sTZoooHmqplUTZJBlUPG56tiQjk-dy6LykFnvECosbogQ253ScM7vyFtg/exec";
 
-const SHEETS_PIN_STORAGE_KEY = "tcu-sheets-pin-session";
+const SHEETS_SESSION_KEY = "tcu-access-session-v1";
 
 const syncState = {
   suppressPush: false,
   wordsTimer: null,
-  questionsTimer: null
+  questionsTimer: null,
+  role: "none", // "none" | "contributor" | "admin"
+  pin: "",
+  config: {
+    allowContributors: false,
+    contributorPin: ""
+  }
 };
+
+
+/* ---------- sesión local ---------- */
+
+function loadSavedSession() {
+  try {
+    const raw = sessionStorage.getItem(SHEETS_SESSION_KEY);
+    if (!raw) {
+      return;
+    }
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.pin === "string" && parsed.pin) {
+      syncState.pin = parsed.pin;
+      syncState.role = parsed.role === "admin" || parsed.role === "contributor"
+        ? parsed.role
+        : "none";
+      if (parsed.config && typeof parsed.config === "object") {
+        syncState.config = {
+          allowContributors: Boolean(parsed.config.allowContributors),
+          contributorPin: String(parsed.config.contributorPin || "")
+        };
+      }
+    }
+  } catch {
+    // ignorar si sessionStorage no está disponible
+  }
+}
+
+function persistSession() {
+  try {
+    if (!syncState.pin || syncState.role === "none") {
+      sessionStorage.removeItem(SHEETS_SESSION_KEY);
+      return;
+    }
+    sessionStorage.setItem(
+      SHEETS_SESSION_KEY,
+      JSON.stringify({
+        pin: syncState.pin,
+        role: syncState.role,
+        config: syncState.role === "admin" ? syncState.config : null
+      })
+    );
+  } catch {
+    // ignorar
+  }
+}
+
+function clearAccessSession() {
+  syncState.role = "none";
+  syncState.pin = "";
+  syncState.config = { allowContributors: false, contributorPin: "" };
+  clearTimeout(syncState.wordsTimer);
+  clearTimeout(syncState.questionsTimer);
+  persistSession();
+}
+
+function getAccessRole() {
+  return syncState.role;
+}
+
+function getAdminConfig() {
+  return { ...syncState.config };
+}
+
+loadSavedSession();
 
 
 /* ---------- conversión de formatos ---------- */
@@ -81,34 +154,19 @@ function serializeTriviaBank(list) {
 
 /* ---------- comunicación con Apps Script ---------- */
 
-function getSavedPin() {
-  try {
-    return sessionStorage.getItem(SHEETS_PIN_STORAGE_KEY) || "";
-  } catch {
-    return "";
-  }
-}
-
-function savePin(pin) {
-  try {
-    sessionStorage.setItem(SHEETS_PIN_STORAGE_KEY, pin);
-  } catch {
-    // ignorar si el navegador bloquea sessionStorage
-  }
-}
-
 function notifySyncIssue(message) {
   if (typeof showAdminToast === "function") {
     showAdminToast(message);
   }
 }
 
-async function postToSheets(payload, allowPinPrompt = true) {
+async function postToSheets(payload, pinOverride) {
   if (!SHEETS_API_URL) {
-    return { ok: false, skipped: true };
+    return { ok: false, skipped: true, error: "Falta configurar la URL de Google Sheets." };
   }
 
-  const body = { ...payload, pin: getSavedPin() };
+  const pin = pinOverride !== undefined ? pinOverride : syncState.pin;
+  const body = { ...payload, pin };
 
   try {
     const response = await fetch(SHEETS_API_URL, {
@@ -119,53 +177,144 @@ async function postToSheets(payload, allowPinPrompt = true) {
     });
 
     const data = await response.json();
-
-    if (!data.ok && data.code === "UNAUTHORIZED" && allowPinPrompt) {
-      const entered = prompt("Escribí el PIN para guardar los cambios en Google Sheets:");
-      if (entered === null) {
-        notifySyncIssue("Cambio guardado solo en este dispositivo (faltó el PIN).");
-        return data;
-      }
-      savePin(entered.trim());
-      return postToSheets(payload, false);
-    }
-
-    if (!data.ok) {
-      console.warn("Google Sheets rechazó el guardado:", data.error);
-      notifySyncIssue("No se pudo guardar en Google Sheets (quedó en este dispositivo).");
-    }
-
     return data;
   } catch (error) {
     console.warn("Sin conexión con Google Sheets:", error);
-    notifySyncIssue("Sin conexión: guardado solo en este dispositivo.");
-    return { ok: false, error };
+    return {
+      ok: false,
+      code: "NETWORK",
+      error: "Sin conexión con Google Sheets. Revisá tu internet."
+    };
   }
 }
 
+async function verifyAccessCode(rawPin) {
+  const pin = String(rawPin || "").trim();
+  if (!pin) {
+    return { ok: false, error: "Escribí tu código para continuar." };
+  }
+
+  const data = await postToSheets({ action: "check_access" }, pin);
+
+  if (data.ok && (data.role === "admin" || data.role === "contributor")) {
+    syncState.pin = pin;
+    syncState.role = data.role;
+    if (data.role === "admin" && data.config) {
+      syncState.config = {
+        allowContributors: Boolean(data.config.allowContributors),
+        contributorPin: String(data.config.contributorPin || "")
+      };
+    } else {
+      syncState.config = { allowContributors: false, contributorPin: "" };
+    }
+    persistSession();
+    return data;
+  }
+
+  if (data.code === "UNAUTHORIZED" || data.code === "DISABLED") {
+    clearAccessSession();
+  }
+
+  return data;
+}
+
+async function saveContributorConfig({ allowContributors, contributorPin }) {
+  const data = await postToSheets({
+    action: "update_config",
+    allowContributors: Boolean(allowContributors),
+    contributorPin: String(contributorPin || "").trim()
+  });
+
+  if (data.ok && data.config) {
+    syncState.config = {
+      allowContributors: Boolean(data.config.allowContributors),
+      contributorPin: String(data.config.contributorPin || "")
+    };
+    persistSession();
+  } else if (data.code === "UNAUTHORIZED") {
+    clearAccessSession();
+  }
+
+  return data;
+}
+
+async function changeAdminPin(newPin) {
+  const clean = String(newPin || "").trim();
+  const data = await postToSheets({
+    action: "change_admin_pin",
+    newPin: clean
+  });
+
+  if (data.ok) {
+    syncState.pin = clean;
+    persistSession();
+  } else if (data.code === "UNAUTHORIZED") {
+    clearAccessSession();
+  }
+
+  return data;
+}
+
+async function pushNewWordToSheets(wordObj) {
+  const data = await postToSheets({
+    action: "add_word",
+    word: wordObj
+  });
+
+  if (!data.ok && (data.code === "UNAUTHORIZED" || data.code === "DISABLED")) {
+    clearAccessSession();
+  }
+  return data;
+}
+
+async function pushNewQuestionToSheets(questionObj) {
+  const data = await postToSheets({
+    action: "add_question",
+    question: questionObj
+  });
+
+  if (!data.ok && (data.code === "UNAUTHORIZED" || data.code === "DISABLED")) {
+    clearAccessSession();
+  }
+  return data;
+}
+
 function scheduleWordsSync(bank) {
-  if (!SHEETS_API_URL || syncState.suppressPush) {
+  // Solo la profesora (admin) puede sincronizar la hoja completa.
+  if (!SHEETS_API_URL || syncState.suppressPush || syncState.role !== "admin") {
     return;
   }
   clearTimeout(syncState.wordsTimer);
-  syncState.wordsTimer = setTimeout(() => {
-    postToSheets({
+  syncState.wordsTimer = setTimeout(async () => {
+    const data = await postToSheets({
       action: "sync_words",
       words: serializeWordBank(bank)
     });
+    if (!data.ok) {
+      if (data.code === "UNAUTHORIZED" || data.code === "FORBIDDEN") {
+        clearAccessSession();
+      }
+      notifySyncIssue(data.error || "No se pudo guardar en Google Sheets.");
+    }
   }, 250);
 }
 
 function scheduleQuestionsSync(list) {
-  if (!SHEETS_API_URL || syncState.suppressPush) {
+  if (!SHEETS_API_URL || syncState.suppressPush || syncState.role !== "admin") {
     return;
   }
   clearTimeout(syncState.questionsTimer);
-  syncState.questionsTimer = setTimeout(() => {
-    postToSheets({
+  syncState.questionsTimer = setTimeout(async () => {
+    const data = await postToSheets({
       action: "sync_questions",
       questions: serializeTriviaBank(list)
     });
+    if (!data.ok) {
+      if (data.code === "UNAUTHORIZED" || data.code === "FORBIDDEN") {
+        clearAccessSession();
+      }
+      notifySyncIssue(data.error || "No se pudo guardar en Google Sheets.");
+    }
   }, 250);
 }
 
@@ -233,17 +382,11 @@ async function initSheetsSync() {
       Object.keys(WORD_BANK).forEach(k => delete WORD_BANK[k]);
       Object.entries(freshBank).forEach(([k, v]) => { WORD_BANK[k] = v; });
       wordBankRepository.save(WORD_BANK);
-    } else if (Array.isArray(data.words) && data.words.length === 0) {
-      // Hoja recién creada: subimos las palabras iniciales del juego
-      postToSheets({ action: "sync_words", words: serializeWordBank(WORD_BANK) }, false);
     }
 
     if (Array.isArray(data.questions) && data.questions.length > 0) {
       TRIVIA_BANK.splice(0, TRIVIA_BANK.length, ...data.questions);
       triviaBankRepository.save(TRIVIA_BANK);
-    } else if (Array.isArray(data.questions) && data.questions.length === 0) {
-      // Hoja recién creada: subimos las preguntas iniciales del juego
-      postToSheets({ action: "sync_questions", questions: serializeTriviaBank(TRIVIA_BANK) }, false);
     }
 
     syncState.suppressPush = false;
@@ -251,6 +394,11 @@ async function initSheetsSync() {
   } catch (error) {
     syncState.suppressPush = false;
     console.warn("Usando copia local (sin conexión a Google Sheets):", error);
+  }
+
+  // Si había una sesión abierta en esta pestaña, revalidamos el permiso por si la profe lo apagó.
+  if (syncState.pin) {
+    verifyAccessCode(syncState.pin);
   }
 }
 

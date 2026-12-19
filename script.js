@@ -3462,8 +3462,16 @@ function openWizardStepCategory() {
 }
 
 
-function saveWizardWord() {
+async function saveWizardWord() {
   setWizardError(wizardCatError, "");
+
+  const role = typeof getAccessRole === "function" ? getAccessRole() : "none";
+  if (role === "none") {
+    if (typeof openAdminAccess === "function") {
+      openAdminAccess("Ingresá tu código para agregar palabras.");
+    }
+    return;
+  }
 
   if (!wizardState.word) {
     openWizardStepWord(false);
@@ -3496,7 +3504,6 @@ function saveWizardWord() {
       return;
     }
 
-    wordBankRepository.addCategory(WORD_BANK, newCatName, []);
     targetCategory = newCatName;
   } else if (!targetCategory || !WORD_BANK[targetCategory]) {
     setWizardError(
@@ -3506,21 +3513,64 @@ function saveWizardWord() {
     return;
   }
 
-  const added = wordBankRepository.addWord(
+  // Comprobar duplicado local antes de enviar
+  if (WORD_BANK[targetCategory]) {
+    const existsLocal = WORD_BANK[targetCategory].some(
+      existing =>
+        normalizeWordEntry(existing).word.toLowerCase() ===
+        wizardState.word.toLowerCase()
+    );
+    if (existsLocal) {
+      setWizardError(
+        wizardCatError,
+        `La palabra "${wizardState.word}" ya existe en "${targetCategory}". Elegí otra categoría o regresá para cambiarla.`
+      );
+      return;
+    }
+  }
+
+  const hasImage = Boolean(wizardState.imageData?.image);
+
+  // Modo colaborador: guarda directo con add_word y espera confirmación del servidor
+  if (role === "contributor") {
+    wizardSaveWord.disabled = true;
+    wizardSaveWord.textContent = "Guardando...";
+
+    const res = await pushNewWordToSheets({
+      category: targetCategory,
+      word: wizardState.word,
+      image: hasImage ? wizardState.imageData.image : "",
+      credit: hasImage ? (wizardState.imageData.credit || "") : ""
+    });
+
+    wizardSaveWord.disabled = false;
+    wizardSaveWord.textContent = "Guardar palabra";
+
+    if (!res.ok) {
+      if (res.code === "UNAUTHORIZED" || res.code === "DISABLED") {
+        if (typeof openAdminAccess === "function") {
+          openAdminAccess(res.error || "No tenés permiso para agregar en este momento.");
+        }
+        return;
+      }
+      setWizardError(
+        wizardCatError,
+        res.error || "No se pudo guardar la palabra. Intentá de nuevo."
+      );
+      return;
+    }
+  }
+
+  if (wizardState.creatingNewCat && !WORD_BANK[targetCategory]) {
+    wordBankRepository.addCategory(WORD_BANK, targetCategory, []);
+  }
+
+  wordBankRepository.addWord(
     WORD_BANK,
     targetCategory,
     wizardState.word
   );
 
-  if (!added) {
-    setWizardError(
-      wizardCatError,
-      `La palabra "${wizardState.word}" ya existe en "${targetCategory}". Elegí otra categoría o regresá para cambiarla.`
-    );
-    return;
-  }
-
-  const hasImage = Boolean(wizardState.imageData?.image);
   if (hasImage) {
     const newIdx = WORD_BANK[targetCategory].length - 1;
     wordBankRepository.setWordImage(
@@ -3538,11 +3588,19 @@ function saveWizardWord() {
     `Se guardó "${wizardState.word}" en la categoría "${targetCategory}" ` +
     `${hasImage ? "con imagen" : "sin imagen"}.`;
 
+  wizardBackToGames.textContent =
+    role === "contributor" ? "Volver al menú" : "Ver categorías";
+
   showScreen("add-imp-done");
 }
 
 
 function returnFromImpostorWizard() {
+  const role = typeof getAccessRole === "function" ? getAccessRole() : "none";
+  if (role === "contributor") {
+    showScreen("admin-contributor");
+    return;
+  }
   if (typeof openAdminCategories === "function") {
     openAdminCategories("impostor");
   } else {

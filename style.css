@@ -4503,6 +4503,177 @@ textarea{
 }
 
 
+/* ==========================================================
+   ACCESO POR CÓDIGO Y PERMISOS (MODO PROFE / COLABORADOR)
+   ========================================================== */
+
+.access-lock-badge{
+  width:52px;
+  height:52px;
+  border-radius:16px;
+  background:var(--turquesa-soft);
+  color:var(--turquesa-dark);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.access-input-row{
+  display:flex;
+  gap:8px;
+  align-items:stretch;
+}
+
+.access-input-row input{
+  flex:1;
+  min-width:0;
+}
+
+.access-toggle-btn{
+  flex-shrink:0;
+  padding:0 14px;
+}
+
+.admin-logout-pill{
+  margin-left:auto;
+  display:inline-flex;
+  align-items:center;
+  background:rgba(16,58,78,.36);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+  color:#FFFFFF;
+  border:none;
+  border-radius:999px;
+  padding:8px 14px;
+  font-family:var(--font);
+  font-size:.84rem;
+  font-weight:700;
+  cursor:pointer;
+  transition:background-color .15s ease;
+}
+
+.admin-logout-pill:hover{
+  background:rgba(16,58,78,.54);
+}
+
+.admin-perms-card{
+  background:var(--surface);
+  border:1.5px solid var(--line);
+  border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-card);
+  padding:16px;
+  margin-bottom:14px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+
+.admin-perms-head h3{
+  margin:0;
+  font-size:1rem;
+  font-weight:800;
+  color:var(--ink);
+}
+
+.admin-perm-code-box{
+  background:var(--bg);
+  border:1px solid var(--line);
+  border-radius:var(--radius-md);
+  padding:12px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.admin-perm-code-box label{
+  font-size:.84rem;
+  font-weight:700;
+  color:var(--ink);
+}
+
+.admin-perm-code-row{
+  display:flex;
+  gap:6px;
+  align-items:center;
+}
+
+.admin-perm-code-row input{
+  flex:1;
+  min-width:0;
+  background:var(--surface);
+  border:1.5px solid var(--line);
+  border-radius:var(--radius-sm);
+  padding:9px 11px;
+  color:var(--ink);
+  font-family:var(--font);
+  font-size:.94rem;
+  font-weight:700;
+  letter-spacing:.04em;
+}
+
+.admin-perm-code-row input:focus{
+  outline:none;
+  border-color:var(--turquesa);
+}
+
+.admin-perm-code-row .btn{
+  flex-shrink:0;
+  padding:9px 11px;
+  font-size:.82rem;
+}
+
+.admin-perm-status{
+  margin:0;
+  font-size:.8rem;
+  font-weight:600;
+  line-height:1.35;
+  color:var(--turquesa-dark);
+}
+
+.admin-perm-status.is-error{
+  color:var(--coral);
+}
+
+.admin-pin-details{
+  border-top:1px solid var(--line);
+  padding-top:10px;
+}
+
+.admin-pin-details summary{
+  font-size:.86rem;
+  font-weight:700;
+  color:var(--turquesa-dark);
+  cursor:pointer;
+  list-style:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:2px 0;
+}
+
+.admin-pin-details summary::-webkit-details-marker{
+  display:none;
+}
+
+.admin-pin-details summary::after{
+  content:"›";
+  font-size:1.2rem;
+  line-height:1;
+  transition:transform .15s ease;
+}
+
+.admin-pin-details[open] summary::after{
+  transform:rotate(90deg);
+}
+
+.admin-pin-form{
+  margin-top:10px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+
 /* ---------- responsive ---------- */
 
 @media (prefers-reduced-motion:reduce){

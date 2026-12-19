@@ -7,6 +7,30 @@
 
 const adminEls = {
   openBtn: document.getElementById("btn-open-admin"),
+  accessForm: document.getElementById("access-form"),
+  accessInput: document.getElementById("access-code-input"),
+  accessToggle: document.getElementById("access-code-toggle"),
+  accessError: document.getElementById("access-code-error"),
+  accessSubmit: document.getElementById("access-code-submit"),
+
+  contribLogout: document.getElementById("contrib-logout"),
+  contribAddWord: document.getElementById("contrib-add-word"),
+  contribAddQuestion: document.getElementById("contrib-add-question"),
+
+  adminLogout: document.getElementById("admin-logout"),
+  permToggle: document.getElementById("admin-perm-toggle"),
+  permCodeInput: document.getElementById("admin-perm-code-input"),
+  permGen: document.getElementById("admin-perm-gen"),
+  permSave: document.getElementById("admin-perm-save"),
+  permStatus: document.getElementById("admin-perm-status"),
+
+  pinDetails: document.getElementById("admin-pin-details"),
+  pinForm: document.getElementById("admin-pin-form"),
+  newPinInput: document.getElementById("admin-new-pin-input"),
+  newPinConfirm: document.getElementById("admin-new-pin-confirm"),
+  newPinStatus: document.getElementById("admin-new-pin-status"),
+  newPinSave: document.getElementById("admin-new-pin-save"),
+
   pickImpostor: document.getElementById("admin-pick-impostor"),
   pickSaberes: document.getElementById("admin-pick-saberes"),
   impostorCount: document.getElementById("admin-impostor-count"),
@@ -297,11 +321,237 @@ function makeMessage(html) {
 
 
 /* ==========================================================
+   ACCESO POR CÓDIGO Y ROLES
+   ========================================================== */
+
+const INVITE_CODE_WORDS = ["MANGLE", "CORAL", "OLA", "GOLFO", "BAHIA", "BRISA", "ARENA", "PALMA"];
+
+function currentRole() {
+  return typeof getAccessRole === "function" ? getAccessRole() : "none";
+}
+
+function setAccessError(message) {
+  adminEls.accessError.textContent = message || "";
+  adminEls.accessError.hidden = !message;
+}
+
+function openAdminAccess(initialError = "") {
+  hideAdminToast();
+  adminEls.accessInput.value = "";
+  adminEls.accessInput.type = "password";
+  adminEls.accessToggle.textContent = "Ver";
+  setAccessError(initialError);
+  showScreen("admin-access");
+  setTimeout(() => adminEls.accessInput.focus(), 180);
+}
+
+function syncAdminPermsUI(statusMsg = "", isError = false) {
+  const cfg = typeof getAdminConfig === "function"
+    ? getAdminConfig()
+    : { allowContributors: false, contributorPin: "" };
+
+  adminEls.permToggle.checked = Boolean(cfg.allowContributors);
+  adminEls.permCodeInput.value = cfg.contributorPin || "";
+
+  adminEls.permStatus.classList.toggle("is-error", isError);
+  if (statusMsg) {
+    adminEls.permStatus.textContent = statusMsg;
+  } else if (cfg.allowContributors && cfg.contributorPin) {
+    adminEls.permStatus.textContent =
+      `Activo: otras personas pueden agregar usando "${cfg.contributorPin}".`;
+  } else {
+    adminEls.permStatus.textContent =
+      "Desactivado: solo vos podés agregar, editar o borrar.";
+  }
+}
+
+async function persistAdminPerms() {
+  const nextAllow = adminEls.permToggle.checked;
+  const nextPin = adminEls.permCodeInput.value.trim();
+
+  if (nextPin.length < 3) {
+    syncAdminPermsUI("El código de invitado debe tener al menos 3 caracteres.", true);
+    adminEls.permCodeInput.focus();
+    return;
+  }
+
+  adminEls.permSave.disabled = true;
+  adminEls.permToggle.disabled = true;
+  adminEls.permGen.disabled = true;
+  syncAdminPermsUI("Guardando permisos...");
+
+  const res = await saveContributorConfig({
+    allowContributors: nextAllow,
+    contributorPin: nextPin
+  });
+
+  adminEls.permSave.disabled = false;
+  adminEls.permToggle.disabled = false;
+  adminEls.permGen.disabled = false;
+
+  if (!res.ok) {
+    if (res.code === "UNAUTHORIZED") {
+      openAdminAccess("Tu sesión venció. Volvé a ingresar tu clave.");
+      return;
+    }
+    syncAdminPermsUI(res.error || "No se pudieron guardar los permisos.", true);
+    // Revertir el switch al último estado confirmado si falló
+    const cfg = getAdminConfig();
+    adminEls.permToggle.checked = Boolean(cfg.allowContributors);
+    return;
+  }
+
+  syncAdminPermsUI(
+    nextAllow
+      ? `Guardado ✓ · Invitados pueden agregar con "${res.config.contributorPin}".`
+      : "Guardado ✓ · Permiso desactivado para otros."
+  );
+}
+
+adminEls.accessToggle.addEventListener("click", () => {
+  const isHidden = adminEls.accessInput.type === "password";
+  adminEls.accessInput.type = isHidden ? "text" : "password";
+  adminEls.accessToggle.textContent = isHidden ? "Ocultar" : "Ver";
+});
+
+adminEls.accessInput.addEventListener("input", () => setAccessError(""));
+
+adminEls.accessForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const code = adminEls.accessInput.value.trim();
+  if (!code) {
+    setAccessError("Escribí tu código para entrar.");
+    adminEls.accessInput.focus();
+    return;
+  }
+
+  adminEls.accessSubmit.disabled = true;
+  adminEls.accessSubmit.textContent = "Revisando...";
+  setAccessError("");
+
+  const res = await verifyAccessCode(code);
+
+  adminEls.accessSubmit.disabled = false;
+  adminEls.accessSubmit.textContent = "Entrar";
+
+  if (!res.ok) {
+    setAccessError(res.error || "No se pudo verificar el código.");
+    return;
+  }
+
+  openAdmin();
+});
+
+function logoutAdmin() {
+  if (typeof clearAccessSession === "function") {
+    clearAccessSession();
+  }
+  hideAdminToast();
+  showScreen("portada");
+}
+
+adminEls.adminLogout.addEventListener("click", logoutAdmin);
+adminEls.contribLogout.addEventListener("click", logoutAdmin);
+
+adminEls.contribAddWord.addEventListener("click", () => {
+  if (currentRole() === "none") {
+    openAdminAccess();
+    return;
+  }
+  if (typeof openWizardStepWord === "function") {
+    openWizardStepWord(true);
+  }
+});
+
+adminEls.contribAddQuestion.addEventListener("click", () => {
+  if (currentRole() === "none") {
+    openAdminAccess();
+    return;
+  }
+  if (typeof openSaberesWizard === "function") {
+    openSaberesWizard();
+  }
+});
+
+adminEls.permToggle.addEventListener("change", persistAdminPerms);
+adminEls.permSave.addEventListener("click", persistAdminPerms);
+
+adminEls.permGen.addEventListener("click", () => {
+  const word = INVITE_CODE_WORDS[Math.floor(Math.random() * INVITE_CODE_WORDS.length)];
+  const num = Math.floor(10 + Math.random() * 90);
+  adminEls.permCodeInput.value = `${word}${num}`;
+  syncAdminPermsUI('Tocá "Guardar" para activar este nuevo código.');
+});
+
+function setAdminPinStatus(msg, isError = false) {
+  adminEls.newPinStatus.textContent = msg || "";
+  adminEls.newPinStatus.classList.toggle("is-error", isError);
+}
+
+adminEls.newPinInput.addEventListener("input", () => setAdminPinStatus(""));
+adminEls.newPinConfirm.addEventListener("input", () => setAdminPinStatus(""));
+
+adminEls.pinForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const nextPin = adminEls.newPinInput.value.trim();
+  const confirmPin = adminEls.newPinConfirm.value.trim();
+
+  if (nextPin.length < 4) {
+    setAdminPinStatus("La nueva clave debe tener al menos 4 caracteres.", true);
+    adminEls.newPinInput.focus();
+    return;
+  }
+  if (nextPin !== confirmPin) {
+    setAdminPinStatus("Las dos claves no coinciden.", true);
+    adminEls.newPinConfirm.focus();
+    return;
+  }
+
+  adminEls.newPinSave.disabled = true;
+  adminEls.newPinSave.textContent = "Guardando...";
+  setAdminPinStatus("");
+
+  const res = await changeAdminPin(nextPin);
+
+  adminEls.newPinSave.disabled = false;
+  adminEls.newPinSave.textContent = "Guardar nueva clave";
+
+  if (!res.ok) {
+    if (res.code === "UNAUTHORIZED") {
+      openAdminAccess("Tu sesión venció. Volvé a ingresar tu clave.");
+      return;
+    }
+    setAdminPinStatus(res.error || "No se pudo cambiar la clave.", true);
+    return;
+  }
+
+  adminEls.newPinInput.value = "";
+  adminEls.newPinConfirm.value = "";
+  setAdminPinStatus("Clave actualizada ✓ · Usala la próxima vez que entrés.");
+  if (typeof showAdminToast === "function") {
+    showAdminToast("Clave de profesora actualizada.");
+  }
+});
+
+
+/* ==========================================================
    PANTALLA 1 · ELEGIR JUEGO
    ========================================================== */
 
 function openAdmin() {
   hideAdminToast();
+  const role = currentRole();
+
+  if (role === "contributor") {
+    showScreen("admin-contributor");
+    return;
+  }
+
+  if (role !== "admin") {
+    openAdminAccess();
+    return;
+  }
+
   const wordCats = getWordCategories();
   const wordTotal = wordCats.reduce((sum, c) => sum + WORD_BANK[c].length, 0);
   const qCats = getQuestionCategories();
@@ -311,6 +561,7 @@ function openAdmin() {
   adminEls.saberesCount.textContent =
     `${plural(TRIVIA_BANK.length, "pregunta", "preguntas")} en ${plural(qCats.length, "categoría", "categorías")}`;
 
+  syncAdminPermsUI();
   showScreen("admin-home");
 }
 
@@ -325,6 +576,10 @@ adminEls.pickSaberes.addEventListener("click", () => openAdminCategories("sabere
    ========================================================== */
 
 function openAdminCategories(game) {
+  if (currentRole() !== "admin") {
+    openAdmin();
+    return;
+  }
   if (game && game !== adminState.game) {
     adminState.game = game;
     adminState.wordView = "all";
@@ -553,6 +808,10 @@ adminEls.restore.addEventListener("click", () => {
    ========================================================== */
 
 function openAdminItems(category) {
+  if (currentRole() !== "admin") {
+    openAdmin();
+    return;
+  }
   adminState.category = category;
   adminState.itemQuery = "";
   adminState.itemPage = 1;

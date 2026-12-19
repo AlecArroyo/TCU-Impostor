@@ -307,7 +307,7 @@
           <div class="game-card-body">
             <span class="game-card-title">Palabras y preguntas</span>
             <span class="game-card-desc">
-              Agregá, corregí o borrá contenido de los dos juegos.
+              Con código: agregá o administrá contenido de los juegos.
             </span>
           </div>
           <span class="game-card-arrow" aria-hidden="true">→</span>
@@ -1933,9 +1933,9 @@
 
   </section>
 
-  <!-- ===================== ADMINISTRAR: ELEGIR JUEGO ===================== -->
+  <!-- ===================== ADMINISTRAR: ACCESO CON CÓDIGO ===================== -->
 
-  <section class="screen" data-screen="admin-home">
+  <section class="screen" data-screen="admin-access">
 
     <nav class="game-nav-bar" aria-label="Navegación">
       <button class="back-pill" type="button" data-action="volver-portada">
@@ -1946,9 +1946,123 @@
       </button>
     </nav>
 
+    <form class="wizard-card" id="access-form" novalidate>
+      <div class="access-lock-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="10" rx="2.5"/>
+          <path d="M8 11V8a4 4 0 0 1 8 0v3"/>
+        </svg>
+      </div>
+
+      <h2 class="wizard-card-title">Ingresá tu código</h2>
+      <p class="hint">
+        Usá la clave de la profesora para administrar todo, o el código de invitado si te dieron permiso para agregar contenido.
+      </p>
+
+      <div class="form-field">
+        <label for="access-code-input">Código de acceso</label>
+        <div class="access-input-row">
+          <input
+            type="password"
+            id="access-code-input"
+            placeholder="Escribí tu código..."
+            maxlength="40"
+            autocomplete="off"
+          >
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm access-toggle-btn"
+            id="access-code-toggle"
+            aria-label="Mostrar u ocultar código"
+          >
+            Ver
+          </button>
+        </div>
+      </div>
+
+      <p class="wizard-error" id="access-code-error" hidden></p>
+
+      <button type="submit" class="btn btn-primary btn-block" id="access-code-submit">
+        Entrar
+      </button>
+    </form>
+
+  </section>
+
+
+  <!-- ===================== ADMINISTRAR: MODO COLABORADOR (SOLO AGREGAR) ===================== -->
+
+  <section class="screen" data-screen="admin-contributor">
+
+    <nav class="game-nav-bar" aria-label="Navegación">
+      <button class="back-pill" type="button" data-action="volver-portada">
+        <span class="back-pill-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </span>
+        <span class="back-pill-label">Regresar</span>
+      </button>
+      <button class="admin-logout-pill" type="button" id="contrib-logout">
+        Salir
+      </button>
+    </nav>
+
+    <div class="wizard-header">
+      <h2>Modo colaborador</h2>
+      <p>Podés agregar palabras o preguntas nuevas. Solo la profesora puede editar o borrar.</p>
+    </div>
+
+    <div class="wizard-choice-list">
+
+      <button type="button" class="game-card" id="contrib-add-word">
+        <div class="game-card-badge game-card-badge--teal" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+        </div>
+        <div class="game-card-body">
+          <span class="game-card-title">Agregar palabra</span>
+          <span class="game-card-desc">Para TCU Impostor (con foto opcional).</span>
+        </div>
+        <span class="game-card-arrow" aria-hidden="true">→</span>
+      </button>
+
+      <button type="button" class="game-card" id="contrib-add-question">
+        <div class="game-card-badge game-card-badge--sun" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+        </div>
+        <div class="game-card-body">
+          <span class="game-card-title">Agregar pregunta</span>
+          <span class="game-card-desc">Para Saberes del Golfo (Host o Jugar).</span>
+        </div>
+        <span class="game-card-arrow" aria-hidden="true">→</span>
+      </button>
+
+    </div>
+
+  </section>
+
+
+  <!-- ===================== ADMINISTRAR: ELEGIR JUEGO (MODO PROFE) ===================== -->
+
+  <section class="screen" data-screen="admin-home">
+
+    <nav class="game-nav-bar" aria-label="Navegación">
+      <button class="back-pill" type="button" data-action="volver-portada">
+        <span class="back-pill-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </span>
+        <span class="back-pill-label">Regresar</span>
+      </button>
+      <button class="admin-logout-pill" type="button" id="admin-logout">
+        Salir
+      </button>
+    </nav>
+
     <div class="wizard-header">
       <h2>Palabras y preguntas</h2>
-      <p>Elegí un juego para agregar, corregir o borrar su contenido.</p>
+      <p>Modo profesora · Elegí un juego para agregar, corregir o borrar su contenido.</p>
     </div>
 
     <div class="wizard-choice-list">
@@ -1983,6 +2097,74 @@
         <span class="game-card-arrow" aria-hidden="true">→</span>
       </button>
 
+    </div>
+
+    <div class="admin-perms-card" id="admin-perms-card">
+      <div class="admin-perms-head">
+        <h3>Permisos para otros</h3>
+      </div>
+
+      <label class="toggle-row" for="admin-perm-toggle">
+        <span class="toggle-text">
+          <strong>Permitir que otros agreguen</strong>
+          <small>Si lo activás, pueden sumar palabras o preguntas con el código de invitado (sin editar ni borrar).</small>
+        </span>
+        <input
+          type="checkbox"
+          id="admin-perm-toggle"
+          class="toggle-input"
+        >
+      </label>
+
+      <div class="admin-perm-code-box" id="admin-perm-code-box">
+        <label for="admin-perm-code-input">Código de invitado</label>
+        <div class="admin-perm-code-row">
+          <input
+            type="text"
+            id="admin-perm-code-input"
+            maxlength="24"
+            autocomplete="off"
+            placeholder="Ej. MANGLE"
+          >
+          <button type="button" class="btn btn-ghost btn-sm" id="admin-perm-gen">
+            Otro
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" id="admin-perm-save">
+            Guardar
+          </button>
+        </div>
+        <p class="admin-perm-status" id="admin-perm-status"></p>
+      </div>
+
+      <details class="admin-pin-details" id="admin-pin-details">
+        <summary>Cambiar mi clave de profesora</summary>
+        <form class="admin-pin-form" id="admin-pin-form" novalidate>
+          <div class="form-field">
+            <label for="admin-new-pin-input">Nueva clave</label>
+            <input
+              type="password"
+              id="admin-new-pin-input"
+              placeholder="Mínimo 4 caracteres"
+              maxlength="40"
+              autocomplete="new-password"
+            >
+          </div>
+          <div class="form-field">
+            <label for="admin-new-pin-confirm">Repetir nueva clave</label>
+            <input
+              type="password"
+              id="admin-new-pin-confirm"
+              placeholder="Volvé a escribirla"
+              maxlength="40"
+              autocomplete="new-password"
+            >
+          </div>
+          <p class="admin-perm-status" id="admin-new-pin-status"></p>
+          <button type="submit" class="btn btn-secondary btn-sm btn-block" id="admin-new-pin-save">
+            Guardar nueva clave
+          </button>
+        </form>
+      </details>
     </div>
 
     <p class="admin-tip">
